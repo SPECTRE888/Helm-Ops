@@ -1,6 +1,6 @@
 {
   "fill": {
-    "solid": "srgb:0.94902,0.92549,0.88235,1.00000"
+    "solid": "srgb:0.05882,0.05882,0.05882,1.00000"
   },
   "groups": [
     {
@@ -8,10 +8,6 @@
         {
           "image-name": "barre.svg",
           "name": "barre"
-        },
-        {
-          "image-name": "diagonales.svg",
-          "name": "diagonales"
         }
       ],
       "shadow": {
