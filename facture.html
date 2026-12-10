@@ -99,6 +99,11 @@ body{margin:0;background:var(--bg);color:var(--text);font-size:14px;font-weight:
 .seg-ctl button{background:none;border:none;border-left:1px solid var(--border2);border-radius:0;padding:6px 12px;font-size:11px;color:var(--text3);cursor:pointer;font-family:var(--font-body);letter-spacing:.03em;text-transform:none;font-weight:300}
 .seg-ctl button:first-child{border-left:none}
 .seg-ctl button.on{color:var(--gold);background:var(--gold-bg)}
+/* Facture de débours : on masque ce qui n'a pas de sens (frais, offert, repas, horaires) */
+#tab-facture.debours .fact-std-only{display:none!important}
+#tab-facture.debours .i-from,#tab-facture.debours .i-to{display:none}
+.doc-kind{display:flex;margin:0 0 8px}.doc-kind button{flex:1}
+.kind-badge{display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid var(--gold-border);border-radius:3px;font-size:8.5px;letter-spacing:.08em;color:var(--gold);vertical-align:middle}
 .disp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text2)}
 .topbar{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;margin:-24px -28px 24px;background:linear-gradient(to bottom,var(--bg),var(--surface))}
 .topbar h1{font-family:var(--font-body);font-size:28px;font-weight:300;letter-spacing:.08em;color:var(--gold);margin:0;white-space:nowrap;text-transform:capitalize}
@@ -1140,6 +1145,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
         <datalist id="clientNames"></datalist>
 
         <h2 data-i18n="fact_invoice_title">Facture</h2>
+        <div class="seg-ctl doc-kind"><button id="kind-facture" class="on" onclick="setInvKind('facture')" data-i18n="doc_kind_facture">Facture</button><button id="kind-debours" onclick="setInvKind('debours')" data-i18n="doc_kind_debours">Facture de débours</button></div>
         <div class="row">
           <div><label data-i18n="lbl_num_facture">N° facture</label><input id="invNum" readonly></div>
           <div><label data-i18n="lbl_date">Date</label><input id="invDate" type="date" oninput="render()"></div>
@@ -1148,8 +1154,8 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
         <input id="workDate" type="month" oninput="render()">
         <div id="tvaFieldWrap" style="display:none;"><label data-i18n="lbl_tva_pct">TVA (%)</label><input id="tva" type="number" value="0" oninput="render()"></div>
 
-        <h2 data-i18n="fact_frais_title">Frais déplacement</h2>
-        <div class="row">
+        <h2 class="fact-std-only" data-i18n="fact_frais_title">Frais déplacement</h2>
+        <div class="row fact-std-only">
           <div><label data-i18n="lbl_km">Km parcourus</label><input id="km" type="number" value="0" oninput="render()"></div>
           <div><label data-i18n="lbl_tarif_km">Tarif km</label>
             <select id="kmRate" onchange="toggleKmRateCustom();render()">
@@ -1160,13 +1166,13 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
             <input id="kmRateCustom" type="number" step="0.01" min="0" value="0" oninput="render()" style="display:none;margin-top:6px;" data-i18n-ph="ph_tarif_km_autre" placeholder="€/km">
           </div>
         </div>
-        <div class="row">
+        <div class="row fact-std-only">
           <div><label data-i18n="lbl_peage">Péage</label><input id="peage" type="number" value="0" oninput="render()"></div>
           <div><label data-i18n="lbl_parking">Parking</label><input id="parking" type="number" value="0" oninput="render()"></div>
         </div>
 
         <div class="toggle-row">
-          <div class="toggle-item">
+          <div class="toggle-item fact-std-only">
             <span data-i18n="toggle_offert">Offert</span>
             <label class="switch">
               <input type="checkbox" id="offEnabled" onchange="toggleOffert()">
@@ -1180,7 +1186,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
               <span class="switch-track"></span>
             </label>
           </div>
-          <div class="toggle-item">
+          <div class="toggle-item fact-std-only">
             <span data-i18n="toggle_repas">Repas</span>
             <label class="switch">
               <input type="checkbox" id="mealEnabled" onchange="toggleMeal()">
@@ -1188,7 +1194,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
             </label>
           </div>
         </div>
-        <div class="row" id="offFields" style="display:none;">
+        <div class="row fact-std-only" id="offFields" style="display:none;">
           <div><label data-i18n="lbl_type">Type</label>
             <select id="offType" onchange="render()">
               <option value="pct">%</option>
@@ -1201,7 +1207,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
           <label data-i18n="lbl_objet">Objet</label><input id="emailSubject" placeholder="Facture (numéro auto si vide)" data-i18n-ph="ph_objet">
           <label data-i18n="lbl_message">Message</label><textarea id="emailMessage" rows="3" placeholder="Petit mot avant la facture (optionnel)" data-i18n-ph="ph_message"></textarea>
         </div>
-        <div id="mealFields" style="display:none;">
+        <div id="mealFields" class="fact-std-only" style="display:none;">
           <label data-i18n="lbl_montant_repas">Montant repas</label><input id="meal" type="number" value="0" oninput="render()">
         </div>
       </div>
@@ -1214,7 +1220,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
     </div>
 
     <div class="tab" id="tab-historique">
-      <div class="bo-topbar" style="flex-shrink:0"><input id="histSearch" class="bo-input" style="width:200px!important;visibility:hidden" placeholder="Chercher..." oninput="renderHistory()"><div style="display:flex;gap:8px;align-items:center"><button class="bo-ghost hist-tb on" data-pt="analyses" onclick="histTab('analyses')">Analyses</button><button class="bo-ghost hist-tb" data-pt="factures" onclick="histTab('factures')">Factures</button><button class="bo-gold" onclick="showTab('facture')">+ Nouvelle facture</button></div></div>
+      <div class="bo-topbar" style="flex-shrink:0"><input id="histSearch" class="bo-input" style="width:200px!important;visibility:hidden" placeholder="Chercher..." oninput="renderHistory()"><div style="display:flex;gap:8px;align-items:center"><button class="bo-ghost hist-tb on" data-pt="analyses" onclick="histTab('analyses')">Analyses</button><button class="bo-ghost hist-tb" data-pt="factures" onclick="histTab('factures')">Factures</button><button class="bo-ghost" onclick="newInvoiceForm('debours')">+ Débours</button><button class="bo-gold" onclick="showTab('facture')">+ Nouvelle facture</button></div></div>
       <div class="prof-pane" data-pt="factures">
       <div id="histFilters" class="hist-filters"></div>
       <div id="histList"></div>
@@ -1540,7 +1546,7 @@ preview_title:'Aperçu facture', title_debut:'Début', title_fin:'Fin',
 email_default_body_vous:"Bonjour,\n\nVeuillez trouver ci-joint votre facture {num}.\n\nN'hésitez pas à me contacter pour toute question.\n\nCordialement,\n{name}",
 email_default_body_tu:"Salut,\n\nTu trouveras ci-joint ta facture {num}.\n\nN'hésite pas à me contacter pour toute question.\n\nÀ bientôt,\n{name}",
 legal_modal_title:'Mentions légales',
-inv_facture_label:'Facture', inv_num:'N° de facture', inv_date:'Date', inv_de:'De', inv_a:'À',
+inv_facture_label:'Facture', inv_debours_label:'Facture de débours', doc_kind_facture:'Facture', doc_kind_debours:'Facture de débours', ph_debours_amount:'Montant €', inv_debours_mention:"Débours refacturés à l'euro près, payés au nom et pour le compte du client — exclus de la base d'imposition à la TVA (art. 267 II-2° du CGI). Justificatifs disponibles sur demande", inv_num:'N° de facture', inv_date:'Date', inv_de:'De', inv_a:'À',
 inv_desc:'Description', inv_qte:'Qté', inv_unitaire:'Unitaire', inv_montant:'Montant',
 inv_sous_total:'Sous-total', inv_tva:'TVA', inv_offert:'Offert', inv_total_regler:'Total à régler', inv_reglement:'Règlement',
 inv_km:'Frais kilométriques', inv_peage:'Péage', inv_parking:'Parking', inv_repas:'Repas',
@@ -1656,7 +1662,7 @@ preview_title:'Invoice preview', title_debut:'Start', title_fin:'End',
 email_default_body_vous:"Hello,\n\nPlease find attached your invoice {num}.\n\nFeel free to contact me with any questions.\n\nBest regards,\n{name}",
 email_default_body_tu:"Hi,\n\nHere's your invoice {num}, attached.\n\nFeel free to reach out with any questions.\n\nCheers,\n{name}",
 legal_modal_title:'Legal notice',
-inv_facture_label:'Invoice', inv_num:'Invoice no.', inv_date:'Date', inv_de:'From', inv_a:'To',
+inv_facture_label:'Invoice', inv_debours_label:'Disbursement invoice', doc_kind_facture:'Invoice', doc_kind_debours:'Disbursement invoice', ph_debours_amount:'Amount €', inv_debours_mention:'Disbursements re-invoiced at cost, paid in the name and on behalf of the client — excluded from the VAT taxable base (art. 267 II-2° French Tax Code). Receipts available on request', inv_num:'Invoice no.', inv_date:'Date', inv_de:'From', inv_a:'To',
 inv_desc:'Description', inv_qte:'Qty', inv_unitaire:'Unit price', inv_montant:'Amount',
 inv_sous_total:'Subtotal', inv_tva:'VAT', inv_offert:'Discount', inv_total_regler:'Total due', inv_reglement:'Payment',
 inv_km:'Mileage expenses', inv_peage:'Toll', inv_parking:'Parking', inv_repas:'Meal',
@@ -1772,7 +1778,7 @@ preview_title:'Vista previa de factura', title_debut:'Inicio', title_fin:'Fin',
 email_default_body_vous:"Hola,\n\nAdjunto encontrará su factura {num}.\n\nNo dude en contactarme si tiene alguna pregunta.\n\nSaludos cordiales,\n{name}",
 email_default_body_tu:"Hola,\n\nAdjunto encontrarás tu factura {num}.\n\nNo dudes en contactarme si tienes alguna pregunta.\n\nSaludos,\n{name}",
 legal_modal_title:'Aviso legal',
-inv_facture_label:'Factura', inv_num:'N.º de factura', inv_date:'Fecha', inv_de:'De', inv_a:'Para',
+inv_facture_label:'Factura', inv_debours_label:'Factura de gastos suplidos', doc_kind_facture:'Factura', doc_kind_debours:'Gastos suplidos', ph_debours_amount:'Importe €', inv_debours_mention:'Gastos suplidos refacturados al coste, pagados en nombre y por cuenta del cliente — excluidos de la base imponible del IVA (art. 267 II-2° del CGI francés). Justificantes disponibles a petición', inv_num:'N.º de factura', inv_date:'Fecha', inv_de:'De', inv_a:'Para',
 inv_desc:'Descripción', inv_qte:'Cant.', inv_unitaire:'Precio unitario', inv_montant:'Importe',
 inv_sous_total:'Subtotal', inv_tva:'IVA', inv_offert:'Descuento', inv_total_regler:'Total a pagar', inv_reglement:'Pago',
 inv_km:'Gastos de kilometraje', inv_peage:'Peaje', inv_parking:'Aparcamiento', inv_repas:'Comida',
@@ -1946,6 +1952,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.202', fr:['Nouveau : factures de débours (Mac et iPhone). Dépenses avancées pour le client refacturées à l\'euro près, sans TVA, avec la mention légale, et non comptées dans le chiffre d\'affaires.']},
   {v:'1.1.201', fr:['iPhone : activation des notifications fiabilisée, avec un message clair si l\'app n\'est pas installée ou si les notifications ont été refusées.']},
   {v:'1.1.200', fr:['Mise à jour : le compte à rebours avant redémarrage défile (3, 2, 1).']},
   {v:'1.1.199', fr:['Fiche client façon BAR OPS : aperçu en direct (prestas, dernière presta, tarif, client depuis), sections Identité / Coordonnées / Facturation / Notes (Mac et iPhone).']},
@@ -2291,6 +2298,19 @@ async function refreshFromCloudIfIdle(){
 }
 
 const invoiceAmt = i => parseFloat((i.total||'0').replace(/[^\d,.-]/g,'').replace(',','.'))||0;
+// Facture de débours : sommes avancées pour le compte du client, refacturées à l'euro près.
+// Ce n'est pas du chiffre d'affaires (exclu du CA, du seuil de franchise TVA), mais ça reste à encaisser.
+const isDebours = i => !!(i && i.state && i.state.kind==='debours');
+const caInvoices = arr => arr.filter(i=>!isDebours(i));
+let invKind = 'facture';
+function setInvKind(k){
+  invKind = k==='debours' ? 'debours' : 'facture';
+  document.getElementById('tab-facture').classList.toggle('debours', invKind==='debours');
+  document.getElementById('kind-facture').classList.toggle('on', invKind==='facture');
+  document.getElementById('kind-debours').classList.toggle('on', invKind==='debours');
+  document.querySelectorAll('.item-row .i-rate').forEach(el=>el.placeholder = invKind==='debours' ? t('ph_debours_amount') : '€/h');
+  render();
+}
 // Mois (YYYY-MM) auquel rattacher le CA d'une facture : basé sur la date de la prestation
 // (première date de la première ligne datée), pas sur la date d'émission de la facture —
 // une presta de juin peut très bien être facturée en juillet.
@@ -3074,6 +3094,7 @@ function pickClient(){
 }
 function collectInvoiceState(){
   return {
+    kind: invKind,
     client: clientSelect.value,
     invDate: invDate.value,
     tva: tva.value,
@@ -3118,9 +3139,10 @@ function editInvoice(num){
   meal.value = s.meal||0;
   mealEnabled.checked = (parseFloat(s.meal)||0) > 0;
   mealFields.style.display = mealEnabled.checked ? 'block' : 'none';
+  invKind = s.kind==='debours' ? 'debours' : 'facture';
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
   (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
-  render();
+  setInvKind(invKind);
   showTab('facture');
   showToast(t('toast_invoice_loaded',{num}));
 }
@@ -3148,13 +3170,15 @@ function duplicateInvoice(num){
   meal.value = s.meal||0;
   mealEnabled.checked = (parseFloat(s.meal)||0) > 0;
   mealFields.style.display = mealEnabled.checked ? 'block' : 'none';
+  invKind = s.kind==='debours' ? 'debours' : 'facture';
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
   (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
-  render();
+  setInvKind(invKind);
   showTab('facture');
   showToast(t('toast_invoice_duplicated',{num:invNum.value, from:num}));
 }
-function newInvoiceForm(){
+function newInvoiceForm(kind){
+  invKind = kind==='debours' ? 'debours' : 'facture';
   clientSelect.value = '';
   lastNumberedClient = '';
   invNum.value = '';
@@ -3180,7 +3204,7 @@ function newInvoiceForm(){
   mealFields.style.display = 'none';
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
   addItem();
-  render();
+  setInvKind(invKind);
   showTab('facture');
   clientSelect.focus();
 }
@@ -3215,7 +3239,7 @@ function viewInvoice(num){
   const styles = document.querySelector('style').outerHTML;
   const html = '<html data-theme="light"><head><title>'+inv.num+'</title>'+styles+'</head><body style="margin:0;background:var(--bg);display:flex;justify-content:center;padding:40px;">'+inv.html+'</body></html>';
   if(window.electronBridge?.openInvoiceWindow){
-    window.electronBridge.openInvoiceWindow(html, t('inv_facture_label')+' '+inv.num);
+    window.electronBridge.openInvoiceWindow(html, t(isDebours(inv)?'inv_debours_label':'inv_facture_label')+' '+inv.num);
   } else {
     const w = window.open('', '_blank');
     w.document.write(html);
@@ -3293,7 +3317,7 @@ async function resendInvoice(num){
     const { data:{session} } = await getSb().auth.getSession();
     const res = await fetch(SEND_INVOICE_URL, {
       method:'POST', headers:{'Content-Type':'application/json', 'x-app-secret':APP_RELAY_SECRET, 'Authorization':'Bearer '+session?.access_token},
-      body: JSON.stringify({replyTo: resolveReplyTo(), to: c.email, subject:t('inv_facture_label')+' '+inv.num, html: emailBodyHtml(resolveEmailBody(c, inv.num)), pdfBase64, pdfFilename: inv.num+'.pdf', fromName: f.name})
+      body: JSON.stringify({replyTo: resolveReplyTo(), to: c.email, subject:t(isDebours(inv)?'inv_debours_label':'inv_facture_label')+' '+inv.num, html: emailBodyHtml(resolveEmailBody(c, inv.num)), pdfBase64, pdfFilename: inv.num+'.pdf', fromName: f.name})
     });
     showToast(res.ok ? t('toast_invoice_resent',{email:c.email}) : t('toast_resend_failed'));
     if(res.ok){
@@ -3337,7 +3361,7 @@ function renderHistory(){
   const COLS = '110px minmax(0,1.4fr) 100px 110px 120px 300px';
   histList.innerHTML = invoices.length ? `<div class="ev-hdr" style="--cols:${COLS}"><div>${t('hist_col_num')}</div><div>${t('hist_col_client')}</div><div>${t('hist_col_date')}</div><div style="text-align:right">${t('hist_col_total')}</div><div>${t('hist_col_statut')}</div><div></div></div>
   <div class="ev-list">${invoices.map(i=>{ const n=escJsAttr(i.num); const ok=i.status==='Envoyée'||i.status==='Payée'; return `<div class="ev-r" style="--cols:${COLS};--bl:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'}" onclick="viewInvoice('${n}')">
-      <div class="ev-d">${esc(i.num)}</div>
+      <div class="ev-d">${esc(i.num)}${isDebours(i)?'<span class="kind-badge">DÉBOURS</span>':''}</div>
       <div class="ev-c nm"><div class="t" title="${esc(i.client)}">${esc(i.client)}</div></div>
       <div class="ev-c hide-s">${esc(i.date||'')}</div>
       <div class="ev-c amt hide-s">${esc(i.total)}</div>
@@ -3416,7 +3440,8 @@ function loadCaSettings(){
   toggleFiscalEdit(false);
 }
 function renderCA(){
-  const invoices = storeArr('invoices');
+  const allInvoices = storeArr('invoices');
+  const invoices = caInvoices(allInvoices);
   renderCaChart(invoices, invoiceAmt);
   const now = new Date();
   const yearKey = String(now.getFullYear());
@@ -3432,6 +3457,7 @@ function renderCA(){
   const caPrev = sum(invoices.filter(i=>invoiceEventMonth(i)===prevKey));
   const evo = caPrev>0 ? ((caMonth-caPrev)/caPrev)*100 : null;
   const paid = invoices.filter(i=>i.status==='Payée'), sent = invoices.filter(i=>i.status==='Envoyée'), todo = invoices.filter(i=>i.status!=='Payée'&&i.status!=='Envoyée');
+  const unpaidAll = allInvoices.filter(i=>i.status!=='Payée'); // débours compris : c'est de l'argent à récupérer
   const paidAmt = sum(paid), sentAmt = sum(sent), todoAmt = sum(todo);
   const avg = invoices.length ? totalCA/invoices.length : 0;
   const monthsActive = new Set(yearInv.map(i=>invoiceEventMonth(i))).size;
@@ -3451,7 +3477,7 @@ function renderCA(){
       ${kpi('var(--gold)',eur(caMonth),t('stat_ce_mois'), evo===null?'':`<span style="color:${evo>=0?'var(--green)':'var(--red)'}">${evo>=0?'▲':'▼'} ${Math.abs(evo).toFixed(0)} %</span> vs mois précédent`)}
       ${kpi('var(--blue)',eur(caYear),t('stat_cette_annee'),`Moyenne ${eur(avgMonth)} / mois actif`)}
       ${kpi('var(--teal)',eur(totalCA),t('stat_total'),`${invoices.length} facture${invoices.length>1?'s':''} · panier moyen ${eur(avg)}`)}
-      ${kpi('var(--red)',eur(sentAmt+todoAmt),'À encaisser',`${sent.length+todo.length} en attente${(chargesRate||taxRate)?` · net estimé du mois ${eur(net)}`:''}`)}
+      ${kpi('var(--red)',eur(sum(unpaidAll)),'À encaisser',`${unpaidAll.length} en attente${(chargesRate||taxRate)?` · net estimé du mois ${eur(net)}`:''}`)}
     </div>`;
   const byClient = {};
   invoices.forEach(i=>{ byClient[i.client] = (byClient[i.client]||0) + invoiceAmt(i); });
@@ -3493,7 +3519,7 @@ function renderDashboard(){
   const monthKey = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const eur = v => v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const amt = b => (b.actualHours ?? b.hours ?? 0)*(b.rate||0);
-  const caMois = invoices.filter(i=>i.status==='Payée' && invoiceEventMonth(i)===monthKey).reduce((s,i)=>s+invoiceAmt(i),0);
+  const caMois = caInvoices(invoices).filter(i=>i.status==='Payée' && invoiceEventMonth(i)===monthKey).reduce((s,i)=>s+invoiceAmt(i),0);
   const upcoming = bookings.filter(b=>b.status==='à facturer' && b.date>=today && !b.checkedOutAt).sort((a,b)=>a.date.localeCompare(b.date)||(a.from||'').localeCompare(b.from||''));
   const unpaid = invoices.filter(i=>i.status!=='Payée');
   const kpi = (label,val,sub,onclick)=>`<div class="card dash-kpi" style="padding:16px 20px;cursor:pointer;border:1px solid var(--border)" onclick="${onclick}" onmouseover="this.style.borderColor='var(--gold-border)'" onmouseout="this.style.borderColor='var(--border)'">
@@ -3770,6 +3796,7 @@ function invoiceBooking(id){
   const bookings = storeArr('bookings');
   const b = bookings.find(x=>x.id===id);
   if(!b) return;
+  if(invKind!=='facture') setInvKind('facture');
   clientSelect.value = b.client;
   pickClient();
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
@@ -3807,6 +3834,7 @@ function invoiceSelectedBookings(){
   if(!selected.length) return;
   const clients = [...new Set(selected.map(b=>b.client))];
   if(clients.length>1) return;
+  if(invKind!=='facture') setInvKind('facture');
   clientSelect.value = selected[0].client;
   pickClient();
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
@@ -3990,7 +4018,7 @@ function addItem(desc='',qty='',rate='',from='',to='',dates=[]){
       <input type="hidden" class="i-qty" value="${esc(qty)}">
       <div class="rline-compact">
         <input type="date" class="i-date-input" title="Ajoute une date de prestation" onchange="addDateChip(this)">
-        <input type="number" class="i-rate" placeholder="€/h" value="${esc(rate)}" oninput="render()">
+        <input type="number" class="i-rate" placeholder="${invKind==='debours'?t('ph_debours_amount'):'€/h'}" value="${esc(rate)}" oninput="render()">
         <input type="time" class="i-from" title="${t('title_debut')}" value="${esc(from)}" onchange="calcRange(this)">
         <input type="time" class="i-to" title="${t('title_fin')}" value="${esc(to)}" onchange="calcRange(this)">
       </div>
@@ -4047,7 +4075,7 @@ function defaultEmailMessage(){
 }
 function refreshEmailDefaults(){
   if(!emailCustomEnabled.checked) return;
-  if(!emailSubject.value || /^(Facture|Invoice|Factura) /.test(emailSubject.value)) emailSubject.value = t('inv_facture_label')+' '+(invNum.value||'');
+  if(!emailSubject.value || /^(Facture|Invoice|Factura|Disbursement invoice) /.test(emailSubject.value)) emailSubject.value = t(invKind==='debours'?'inv_debours_label':'inv_facture_label')+' '+(invNum.value||'');
   if(!emailMessage.value) emailMessage.value = defaultEmailMessage();
 }
 function toggleEmailCustom(){
@@ -4074,7 +4102,8 @@ function currentClient(){
 }
 
 function render(){
-  pFactureLabel.textContent = t('inv_facture_label'); pNumLabel.textContent = t('inv_num'); pDateLabel.textContent = t('inv_date');
+  const deb = invKind==='debours';
+  pFactureLabel.textContent = t(deb?'inv_debours_label':'inv_facture_label'); pNumLabel.textContent = t('inv_num'); pDateLabel.textContent = t('inv_date');
   pDeLabel.textContent = t('inv_de'); pALabel.textContent = t('inv_a');
   pDescLabel.textContent = t('inv_desc'); pQteLabel.textContent = t('inv_qte'); pUnitaireLabel.textContent = t('inv_unitaire'); pMontantLabel.textContent = t('inv_montant');
   pSousTotalLabel.textContent = t('inv_sous_total'); pTvaLabel.textContent = t('inv_tva'); pOffertLabel.textContent = t('inv_offert');
@@ -4098,33 +4127,36 @@ function render(){
     const to=r.querySelector('.i-to').value;
     const qty=parseFloat(r.querySelector('.i-qty').value)||0;
     const rate=parseFloat(r.querySelector('.i-rate').value)||0;
-    const amt=qty*rate;
+    // Débours : une ligne = une dépense, montant saisi directement (pas d'horaire ni de quantité).
+    const amt=deb ? rate : qty*rate;
     sub+=amt;
-    const descCell = [dates.length ? `<b>${formatFrDatesGrouped(dates)}</b>` : '', (from&&to) ? `${esc(from)} – ${esc(to)}` : '', esc(desc)].filter(Boolean).join(' · ');
-    pItems.innerHTML += `<tr><td>${descCell}</td><td class="num">${qty||''}</td><td class="num">${rate?rate.toFixed(2)+' €':'-'}</td><td class="num">${amt.toFixed(2)} €</td></tr>`;
+    const descCell = [dates.length ? `<b>${formatFrDatesGrouped(dates)}</b>` : '', (!deb&&from&&to) ? `${esc(from)} – ${esc(to)}` : '', esc(desc)].filter(Boolean).join(' · ');
+    pItems.innerHTML += deb
+      ? `<tr><td>${descCell}</td><td class="num">-</td><td class="num">-</td><td class="num">${amt.toFixed(2)} €</td></tr>`
+      : `<tr><td>${descCell}</td><td class="num">${qty||''}</td><td class="num">${rate?rate.toFixed(2)+' €':'-'}</td><td class="num">${amt.toFixed(2)} €</td></tr>`;
   });
-  const kmVal = parseFloat(km.value)||0;
+  const kmVal = deb ? 0 : (parseFloat(km.value)||0);
   if(kmVal>0){
     const kmRateVal = getKmRateVal();
     const kmAmt = kmVal*kmRateVal; sub+=kmAmt;
     pItems.innerHTML += `<tr><td>${t('inv_km')}</td><td class="num">${kmVal} km</td><td class="num">${kmRateVal.toFixed(2)} €</td><td class="num">${kmAmt.toFixed(2)} €</td></tr>`;
   }
-  const peageVal = parseFloat(peage.value)||0;
+  const peageVal = deb ? 0 : (parseFloat(peage.value)||0);
   if(peageVal>0){
     sub+=peageVal;
     pItems.innerHTML += `<tr><td>${t('inv_peage')}</td><td class="num">-</td><td class="num">-</td><td class="num">${peageVal.toFixed(2)} €</td></tr>`;
   }
-  const parkingVal = parseFloat(parking.value)||0;
+  const parkingVal = deb ? 0 : (parseFloat(parking.value)||0);
   if(parkingVal>0){
     sub+=parkingVal;
     pItems.innerHTML += `<tr><td>${t('inv_parking')}</td><td class="num">-</td><td class="num">-</td><td class="num">${parkingVal.toFixed(2)} €</td></tr>`;
   }
-  const mealVal = mealEnabled.checked ? (parseFloat(meal.value)||0) : 0;
+  const mealVal = (!deb && mealEnabled.checked) ? (parseFloat(meal.value)||0) : 0;
   if(mealVal>0){
     sub+=mealVal;
     pItems.innerHTML += `<tr><td>${t('inv_repas')}</td><td class="num">-</td><td class="num">-</td><td class="num">${mealVal.toFixed(2)} €</td></tr>`;
   }
-  const offVal_ = offEnabled.checked ? (parseFloat(offVal.value)||0) : 0;
+  const offVal_ = (!deb && offEnabled.checked) ? (parseFloat(offVal.value)||0) : 0;
   const offType_ = offType.value;
   const offAmt = offVal_>0 ? (offType_==='pct' ? sub*offVal_/100 : offVal_) : 0;
   if(offAmt>0){
@@ -4136,12 +4168,19 @@ function render(){
   }
   const SEUIL_FRANCHISE_TVA = 32000;
   const caYear = (invDate.value || todayStr()).slice(0,4);
-  const caCumulAvant = storeArr('invoices')
+  const caCumulAvant = caInvoices(storeArr('invoices'))
     .filter(i => i.num !== invNum.value && (i.date||'').slice(0,4) === caYear)
     .reduce((s,i) => s + invoiceAmt(i), 0);
-  const franchiseDepassee = (caCumulAvant + sub) > SEUIL_FRANCHISE_TVA;
+  // Les débours ne comptent pas dans le CA (ni pour le seuil) et ne portent jamais de TVA.
+  const franchiseDepassee = !deb && (caCumulAvant + sub) > SEUIL_FRANCHISE_TVA;
+  const franchiseCA = (caCumulAvant + (deb?0:sub)) > SEUIL_FRANCHISE_TVA;
   fromTva.disabled = true;
-  if(franchiseDepassee){
+  fromTva.value = franchiseCA ? '' : 'TVA non applicable, art. 293 B du CGI';
+  if(deb){
+    tva.value = 0;
+    tva.disabled = true;
+    tvaFieldWrap.style.display = 'none';
+  } else if(franchiseDepassee){
     fromTva.value = '';
     tva.disabled = false;
     tvaFieldWrap.style.display = 'block';
@@ -4152,7 +4191,9 @@ function render(){
     tva.disabled = true;
     tvaFieldWrap.style.display = 'none';
   }
-  const tvaMention = franchiseDepassee
+  const tvaMention = deb
+    ? t('inv_debours_mention')
+    : franchiseDepassee
     ? 'TVA applicable au taux en vigueur (franchise en base dépassée, CA cumulé > 32 000 €)'
     : fromTva.value;
 
@@ -4276,7 +4317,7 @@ async function sendInvoice(){
       body: JSON.stringify({
         replyTo: resolveReplyTo(),
         to: c.email,
-        subject: emailSubject.value.trim() || (t('inv_facture_label') + ' ' + num),
+        subject: emailSubject.value.trim() || (t(invKind==='debours'?'inv_debours_label':'inv_facture_label') + ' ' + num),
         html: emailBodyHtml(msg),
         pdfBase64,
         pdfFilename: (num||'facture')+'.pdf',

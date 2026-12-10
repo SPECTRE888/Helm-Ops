@@ -563,6 +563,7 @@ button{cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-size:1
         <span id="groupInvoiceInfoMobile"></span>
         <button id="groupInvoiceBtnMobile" class="btn-gold" style="margin:0;padding:7px 12px;font-size:11px;flex-shrink:0;" onclick="openGroupInvoiceExtras()">Facturer la sélection</button>
       </div>
+      <button class="btn-line" style="width:100%;margin:0 0 12px;" onclick="openDeboursModal()">+ Facture de débours</button>
       <div id="facturesList"></div>
     </section>
     <section id="tab-parametres" style="display:none;">
@@ -705,6 +706,20 @@ button{cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-size:1
     </div>
     <div class="extras-total"><span>Total</span><span id="ieTotal">0,00 €</span></div>
     <button class="btn-gold action-btn" onclick="confirmInvoiceExtras()">Créer la facture</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deboursModal" style="display:none;">
+  <div class="modal-box modal-box-lg">
+    <div class="modal-header"><span>Facture de débours</span><button class="modal-close" onclick="closeDeboursModal()">×</button></div>
+    <p style="font-size:11px;color:var(--text3);margin:0 0 8px;">Dépenses avancées pour le compte du client, refacturées à l'euro près, sans TVA. Non comptées dans le CA.</p>
+    <label>Client</label><select id="debClient"></select>
+    <label>Date</label><input id="debDate" type="date">
+    <label>Dépenses</label>
+    <div id="debLines"></div>
+    <button class="btn-line" style="width:100%;margin:4px 0 0;" onclick="addDeboursLine()">+ Ajouter une dépense</button>
+    <div class="extras-total"><span>Total</span><span id="debTotal">0,00 €</span></div>
+    <button class="btn-gold action-btn" onclick="confirmDebours()">Créer la facture de débours</button>
   </div>
 </div>
 
@@ -1209,7 +1224,7 @@ function renderDashboardMobile(){
   const num = v => parseFloat(String(v||'0').replace(/[^\d,.-]/g,'').replace(',','.'))||0;
   const eur = v => v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const amt = b => (b.actualHours ?? b.hours ?? 0)*(b.rate||0);
-  const caMois = invoices.filter(i=>i.status==='Payée' && ((i.workDate||i.date||'').startsWith(monthKey))).reduce((s,i)=>s+num(i.total),0);
+  const caMois = invoices.filter(i=>!isDebours(i) && i.status==='Payée' && ((i.workDate||i.date||'').startsWith(monthKey))).reduce((s,i)=>s+num(i.total),0);
   const upcoming = bookings.filter(b=>b.status==='à facturer' && b.date>=today && !b.checkedOutAt).sort((a,b)=>a.date.localeCompare(b.date)||(a.from||'').localeCompare(b.from||''));
   const unpaid = invoices.filter(i=>i.status!=='Payée');
   const kpi = (label,val,sub,onclick)=>`<div class="mcard" style="padding:14px 16px;cursor:pointer;margin:0" onclick="${onclick}">
@@ -1956,7 +1971,7 @@ async function deleteBookingMobile(id){
 function invoiceCardHtml(i){
   const color = (i.status==='Envoyée'||i.status==='Payée') ? 'var(--green)' : 'var(--gold)';
   return `<div class="mcard" style="--bl:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'}">
-    <b>${esc(i.num)}</b> — ${esc(i.client)}<br>
+    <b>${esc(i.num)}</b>${isDebours(i)?' <span style="font-size:9px;letter-spacing:.08em;color:var(--gold);border:1px solid var(--gold-border);border-radius:3px;padding:1px 4px;">DÉBOURS</span>':''} — ${esc(i.client)}<br>
     <span style="color:var(--text2);font-size:12px;">${esc(i.date||'')}</span><br>
     <span style="font-weight:600;">${esc(i.total)}</span>
     <select onchange="updateInvoiceStatusMobile('${escJsAttr(i.num)}', this.value)" style="width:auto;display:inline-block;margin-left:8px;padding:3px 8px;font-size:11px;font-weight:600;color:${color};">
@@ -1974,14 +1989,15 @@ function invoiceCardHtml(i){
 }
 function renderCaMobile(){
   const el = document.getElementById('facturesList');
-  const inv = storeArr('invoices');
+  const allInv = storeArr('invoices');
+  const inv = allInv.filter(i=>!isDebours(i)); // les débours ne sont pas du CA
   const num = v => parseFloat(String(v||'0').replace(/[^\d,.-]/g,'').replace(',','.'))||0;
   const eur = v => v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const mk = i => (i.workDate||i.date||'').slice(0,7);
   const now = new Date(), key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   const cur = key(now), year = String(now.getFullYear());
   const sum = a => a.reduce((s,i)=>s+num(i.total),0);
-  const total = sum(inv), unpaid = inv.filter(i=>i.status!=='Payée');
+  const total = sum(inv), unpaid = allInv.filter(i=>i.status!=='Payée');
   const kpi = (v,l,c,sub='') => `<div class="mcard" style="text-align:center;padding:20px 12px;margin:0"><div style="font-size:24px;font-weight:300;color:${c};letter-spacing:-.01em">${v}</div><div style="font-size:10px;color:var(--text3);margin-top:6px;text-transform:uppercase;letter-spacing:.08em">${l}</div>${sub?`<div style="font-size:11px;color:var(--text3);margin-top:3px">${sub}</div>`:''}</div>`;
   let h = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
     ${kpi(eur(sum(inv.filter(i=>mk(i)===cur))),'Ce mois','var(--gold)')}
@@ -2070,7 +2086,7 @@ async function sendInvoiceMobile(num){
     const { data:{session} } = await getSb().auth.getSession();
     const res = await fetch(SEND_INVOICE_URL, {
       method:'POST', headers:{'Content-Type':'application/json', 'x-app-secret':APP_RELAY_SECRET, 'Authorization':'Bearer '+session?.access_token},
-      body: JSON.stringify({replyTo: resolveReplyTo(), to: c.email, subject:'Facture '+inv.num, html: inv.html, fromName: f.name})
+      body: JSON.stringify({replyTo: resolveReplyTo(), to: c.email, subject:(inv.state&&inv.state.kind==='debours'?'Facture de débours ':'Facture ')+inv.num, html: inv.html, fromName: f.name})
     });
     showToast(res.ok ? '✔ Facture envoyée à '+c.email+'.' : '✕ Échec de l\'envoi.');
     if(res.ok){
@@ -2214,7 +2230,7 @@ function computeInvoiceExtras(){
   const SEUIL_FRANCHISE_TVA = 32000;
   const caYear = invDate.slice(0,4);
   const caCumulAvant = storeArr('invoices')
-    .filter(i => (i.date||'').slice(0,4) === caYear)
+    .filter(i => !isDebours(i) && (i.date||'').slice(0,4) === caYear)
     .reduce((s,i)=> s + (parseFloat((i.total||'0').replace(/[^\d,.-]/g,'').replace(',','.'))||0), 0);
   const franchiseDepassee = (caCumulAvant + sub) > SEUIL_FRANCHISE_TVA;
   const tvaPct = franchiseDepassee ? 20 : 0;
@@ -2312,6 +2328,114 @@ function confirmInvoiceExtras(){
   closeInvoiceExtras();
   renderActiveTab();
   showToast(list.length>1 ? `✔ Facture ${num} créée (${list.length} prestas).` : `✔ Facture ${num} créée.`);
+}
+
+// --- Facture de débours ---
+// Sommes avancées au nom et pour le compte du client, refacturées à l'euro près :
+// pas de TVA (art. 267 II-2° du CGI), pas de CA. Même numérotation que les factures.
+function isDebours(i){ return !!(i && i.state && i.state.kind==='debours'); }
+function openDeboursModal(){
+  const clients = storeArr('clients').slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  if(!clients.length){ showToast('⚠ Ajoute d\'abord un client.'); return; }
+  document.getElementById('debClient').innerHTML = clients.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  document.getElementById('debDate').value = todayStr();
+  document.getElementById('debLines').innerHTML = '';
+  addDeboursLine();
+  document.getElementById('deboursModal').style.display = 'flex';
+}
+function closeDeboursModal(){ document.getElementById('deboursModal').style.display = 'none'; }
+function addDeboursLine(){
+  const div = document.createElement('div');
+  div.className = 'deb-line';
+  div.style.cssText = 'border:1px solid var(--border2);border-radius:6px;padding:8px;margin-bottom:6px;';
+  div.innerHTML = `<input class="deb-desc" placeholder="Description (ex. billet de train)" style="margin-bottom:6px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;">
+      <input class="deb-date" type="date">
+      <input class="deb-amt" type="number" step="0.01" min="0" placeholder="Montant €" oninput="updateDeboursTotal()">
+      <button class="btn-line" style="margin:0;padding:6px 10px;color:var(--red);" onclick="this.closest('.deb-line').remove();updateDeboursTotal()">×</button>
+    </div>`;
+  document.getElementById('debLines').appendChild(div);
+  updateDeboursTotal();
+}
+function deboursLines(){
+  return [...document.querySelectorAll('#debLines .deb-line')].map(r=>({
+    desc: r.querySelector('.deb-desc').value.trim(),
+    date: r.querySelector('.deb-date').value,
+    amt: parseFloat(r.querySelector('.deb-amt').value)||0
+  })).filter(l=>l.desc || l.amt>0);
+}
+function updateDeboursTotal(){
+  const tot = deboursLines().reduce((s,l)=>s+l.amt,0);
+  document.getElementById('debTotal').textContent = tot.toFixed(2)+' €';
+}
+function confirmDebours(){
+  const lines = deboursLines();
+  if(!lines.length || !lines.some(l=>l.amt>0)){ showToast('⚠ Ajoute au moins une dépense avec un montant.'); return; }
+  const clientName = document.getElementById('debClient').value;
+  const client = storeArr('clients').find(c=>c.name===clientName);
+  if(!client){ showToast('⚠ Choisis un client.'); return; }
+  const from = store('from');
+  const invDate = document.getElementById('debDate').value || todayStr();
+  const num = nextInvoiceNumber(client.prefix);
+  const total = lines.reduce((s,l)=>s+l.amt,0);
+  const rows = lines.map(l=>{
+    const descCell = [l.date?`<b>${formatFrDate(l.date)}</b>`:'', esc(l.desc)].filter(Boolean).join(' · ');
+    return `<tr><td>${descCell}</td><td class="num">-</td><td class="num">-</td><td class="num">${l.amt.toFixed(2)} €</td></tr>`;
+  }).join('');
+  const html = `<div id="invoice">
+    <div class="inv-brand">
+      <div class="inv-brandname">${esc(from.name||'Votre entreprise')}</div>
+      <div class="inv-tagline" style="${from.tagline?'':'display:none;'}">${esc(from.tagline||'')}</div>
+    </div>
+    <div class="inv-title-rule"><span>Facture de débours</span></div>
+    <div class="inv-meta-row">
+      <div><div class="inv-label">N° de facture</div><div class="inv-value">${esc(num)}</div></div>
+      <div style="text-align:right;"><div class="inv-label">Date</div><div class="inv-value">${formatFrDate(invDate)}</div></div>
+    </div>
+    <div class="from-to">
+      <div><h3>De</h3><div><b>${esc(from.name||'')}</b><br>${esc(from.addr||'')}<br>${esc(from.contact||'')}</div></div>
+      <div style="text-align:right;"><h3>À</h3><div><b>${esc(client.name)}</b><br>${esc(client.billingAddr||client.addr||'')}<br>${esc(client.email||'')}${client.siret?'<br>SIRET : '+esc(client.siret):''}</div></div>
+    </div>
+    <table>
+      <thead><tr><th>Description</th><th class="num">Qté</th><th class="num">Unitaire</th><th class="num">Montant</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="totals">
+      <div><span>Sous-total</span><span>${total.toFixed(2)} €</span></div>
+      <div class="final"><span>Total à régler</span><span>${total.toFixed(2)} €</span></div>
+    </div>
+    <div class="inv-reglement">
+      <h3>Règlement</h3>
+      <div>
+        Titulaire : ${esc(from.name||'')}<br>
+        ${from.rib ? esc(from.rib).replace(/\n/g,'<br>')+'<br>' : ''}
+        <b>${esc(from.pay||'Virement bancaire')} — Paiement à réception de facture, échéance : 30 jours.</b>
+      </div>
+    </div>
+    <div class="meta">SIRET : ${esc(from.siret||'')} — ${esc(from.rcs||'')}. Débours refacturés à l'euro près, payés au nom et pour le compte du client — exclus de la base d'imposition à la TVA (art. 267 II-2° du CGI). Justificatifs disponibles sur demande.<br>
+      En cas de retard de paiement : pénalité de 3× le taux d'intérêt légal + indemnité forfaitaire de recouvrement de 40 €.</div>
+  </div>`;
+  const dated = lines.map(l=>l.date).filter(Boolean).sort();
+  const invoices = storeArr('invoices');
+  invoices.push({
+    id: crypto.randomUUID(),
+    num,
+    client: client.name,
+    date: invDate,
+    workDate: (dated[0]||invDate).slice(0,7)+'-01',
+    total: total.toFixed(2)+' €',
+    status: 'À envoyer',
+    state: {
+      kind: 'debours', client: client.name, invDate, tva: 0, offType: 'pct', offVal: 0, km: 0, peage: 0, parking: 0, meal: 0,
+      items: lines.map(l=>({ desc: l.desc, qty: 1, rate: l.amt, from: '', to: '', dates: l.date?[l.date]:[] }))
+    },
+    html
+  });
+  set('invoices', invoices);
+  closeDeboursModal();
+  facturesView = 'creees';
+  renderActiveTab();
+  showToast(`✔ Facture de débours ${num} créée.`);
 }
 
 // --- Boot ---
