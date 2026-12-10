@@ -668,6 +668,20 @@ button{cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-size:1
 <div class="modal-overlay" id="invoiceExtrasModal" style="display:none;">
   <div class="modal-box modal-box-lg">
     <div class="modal-header"><span>Facturer la prestation</span><button class="modal-close" onclick="closeInvoiceExtras()">×</button></div>
+    <div class="toggle-row" style="margin-top:0;">
+      <div class="toggle-item">
+        <span>Au forfait</span>
+        <label class="switch">
+          <input type="checkbox" id="ieForfaitEnabled" onchange="toggleForfaitMobile()">
+          <span class="switch-track"></span>
+        </label>
+      </div>
+    </div>
+    <div id="ieForfaitFields" style="display:none;">
+      <label id="ieForfaitLabel">Montant du forfait</label><input id="ieForfait" type="number" step="0.01" min="0" value="0" oninput="updateInvoiceExtrasTotal()">
+    </div>
+    <button type="button" id="ieFraisToggle" class="btn-line" style="width:100%;margin:0 0 6px;display:flex;align-items:center;gap:8px;text-align:left;" onclick="toggleFraisMobile()"><span id="ieFraisChev" style="display:inline-block;font-size:10px;transition:transform .15s;">▾</span><span>Frais de déplacement</span><span id="ieFraisSum" style="margin-left:auto;color:var(--text2);"></span></button>
+    <div id="ieFraisBody">
     <label>Km parcourus</label><input id="ieKm" type="number" value="0" oninput="updateInvoiceExtrasTotal()">
     <label>Tarif km</label>
     <select id="ieKmRate" onchange="updateInvoiceExtrasTotal()">
@@ -676,6 +690,8 @@ button{cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-size:1
     </select>
     <label>Péage</label><input id="iePeage" type="number" value="0" oninput="updateInvoiceExtrasTotal()">
     <label>Parking</label><input id="ieParking" type="number" value="0" oninput="updateInvoiceExtrasTotal()">
+    <label>Taxi</label><input id="ieTaxi" type="number" value="0" oninput="updateInvoiceExtrasTotal()">
+    </div>
     <div class="toggle-row">
       <div class="toggle-item">
         <span>Offert</span>
@@ -2164,7 +2180,11 @@ function openGroupInvoiceExtras(){
   resetInvoiceExtrasForm();
 }
 function resetInvoiceExtrasForm(){
-  ['ieKm','iePeage','ieParking','ieOffVal','ieMeal'].forEach(fid=>document.getElementById(fid).value=0);
+  ['ieKm','iePeage','ieParking','ieTaxi','ieOffVal','ieMeal','ieForfait'].forEach(fid=>document.getElementById(fid).value=0);
+  document.getElementById('ieForfaitEnabled').checked = false;
+  document.getElementById('ieForfaitFields').style.display = 'none';
+  document.getElementById('ieForfaitLabel').textContent = (ieGroupIds && ieGroupIds.length>1) ? 'Montant du forfait (par presta)' : 'Montant du forfait';
+  setFraisOpenMobile(localStorage.getItem('fraisOpen')==='1');
   document.getElementById('ieKmRate').value = '0.5';
   document.getElementById('ieOffEnabled').checked = false;
   document.getElementById('ieMealEnabled').checked = false;
@@ -2173,6 +2193,27 @@ function resetInvoiceExtrasForm(){
   document.getElementById('ieMealFields').style.display = 'none';
   updateInvoiceExtrasTotal();
   document.getElementById('invoiceExtrasModal').style.display = 'flex';
+}
+function toggleForfaitMobile(){
+  const on = document.getElementById('ieForfaitEnabled').checked;
+  document.getElementById('ieForfaitFields').style.display = on ? 'block' : 'none';
+  if(on && !(parseFloat(document.getElementById('ieForfait').value)>0)){
+    // Pré-remplit avec le montant actuel (heures × taux) pour partir d'une base.
+    const list = invoiceExtrasBookingsList();
+    const b = list[0];
+    if(b){ const q = (b.checkedInAt&&b.checkedOutAt) ? b.actualHours : b.hours; document.getElementById('ieForfait').value = ((q||0)*(b.rate||0)).toFixed(2); }
+  }
+  updateInvoiceExtrasTotal();
+}
+// Section Frais repliable (même préférence que sur le Mac, mémorisée sur l'appareil).
+function setFraisOpenMobile(open){
+  document.getElementById('ieFraisBody').style.display = open ? 'block' : 'none';
+  document.getElementById('ieFraisChev').style.transform = open ? '' : 'rotate(-90deg)';
+}
+function toggleFraisMobile(){
+  const open = document.getElementById('ieFraisBody').style.display==='none';
+  setFraisOpenMobile(open);
+  localStorage.setItem('fraisOpen', open ? '1' : '0');
 }
 function closeInvoiceExtras(){
   document.getElementById('invoiceExtrasModal').style.display = 'none';
@@ -2202,7 +2243,11 @@ function invoiceExtrasBookingsList(){
 function computeInvoiceExtras(){
   const list = invoiceExtrasBookingsList();
   if(!list.length) return null;
+  // Au forfait : chaque presta est facturée au montant saisi, sans heures.
+  const forfaitOn = document.getElementById('ieForfaitEnabled').checked;
+  const forfaitAmt = parseFloat(document.getElementById('ieForfait').value)||0;
   const rowsData = list.map(b=>{
+    if(forfaitOn) return { b, qty:1, rate:forfaitAmt, amt:forfaitAmt, from:'', to:'', forfait:true };
     const useActual = b.checkedInAt && b.checkedOutAt;
     const qty = useActual ? b.actualHours : b.hours;
     const rate = b.rate||0;
@@ -2217,11 +2262,12 @@ function computeInvoiceExtras(){
   const km = parseFloat(document.getElementById('ieKm').value)||0;
   const peage = parseFloat(document.getElementById('iePeage').value)||0;
   const parking = parseFloat(document.getElementById('ieParking').value)||0;
+  const taxi = parseFloat(document.getElementById('ieTaxi').value)||0;
   const mealEnabled = document.getElementById('ieMealEnabled').checked;
   const meal = mealEnabled ? (parseFloat(document.getElementById('ieMeal').value)||0) : 0;
   const kmRate = parseFloat(document.getElementById('ieKmRate').value)||0.5;
   const kmAmt = km*kmRate;
-  sub += kmAmt + peage + parking + meal;
+  sub += kmAmt + peage + parking + taxi + meal;
   const offEnabled = document.getElementById('ieOffEnabled').checked;
   const offType = document.getElementById('ieOffType').value;
   const offVal = offEnabled ? (parseFloat(document.getElementById('ieOffVal').value)||0) : 0;
@@ -2239,18 +2285,20 @@ function computeInvoiceExtras(){
   const tvaAmt = sub*tvaPct/100;
   const total = sub+tvaAmt;
 
-  return { list, rowsData, amt, km, kmRate, kmAmt, peage, parking, meal, offEnabled, offType, offVal, offAmt, sub, invDate, franchiseDepassee, tvaPct, tvaAmt, total };
+  return { list, rowsData, amt, km, kmRate, kmAmt, peage, parking, taxi, meal, offEnabled, offType, offVal, offAmt, sub, invDate, franchiseDepassee, tvaPct, tvaAmt, total };
 }
 function updateInvoiceExtrasTotal(){
   if(!ieCtx && !(ieGroupIds && ieGroupIds.length)) return;
   const r = computeInvoiceExtras();
   if(!r) return;
   document.getElementById('ieTotal').textContent = r.total.toFixed(2)+' €';
+  const frais = r.kmAmt + r.peage + r.parking + r.taxi;
+  document.getElementById('ieFraisSum').textContent = frais>0 ? frais.toFixed(2)+' €' : '';
 }
 function confirmInvoiceExtras(){
   const r = computeInvoiceExtras();
   if(!r) return;
-  const { list, rowsData, km, kmRate, kmAmt, peage, parking, meal, offType, offVal, offAmt, sub, invDate, franchiseDepassee, tvaPct, tvaAmt, total } = r;
+  const { list, rowsData, km, kmRate, kmAmt, peage, parking, taxi, meal, offType, offVal, offAmt, sub, invDate, franchiseDepassee, tvaPct, tvaAmt, total } = r;
   const bookings = storeArr('bookings');
   const firstBk = list[0];
   const client = storeArr('clients').find(c=>c.name.trim().toLowerCase()===firstBk.client.trim().toLowerCase()) || {name:firstBk.client, prefix:'', addr:'', email:''};
@@ -2262,11 +2310,12 @@ function confirmInvoiceExtras(){
 
   let rows = rowsData.map(rd=>{
     const descCell = [rd.b.date?`<b>${formatFrDate(rd.b.date)}</b>`:'', (rd.from&&rd.to)?`${esc(rd.from)} – ${esc(rd.to)}`:'', esc(rd.b.label||'Prestation')].filter(Boolean).join(' · ');
-    return `<tr><td>${descCell}</td><td class="num">${rd.qty||''}</td><td class="num">${rd.rate?rd.rate.toFixed(2)+' €':'-'}</td><td class="num">${rd.amt.toFixed(2)} €</td></tr>`;
+    return `<tr><td>${descCell}</td><td class="num">${rd.forfait?'Forfait':(rd.qty||'')}</td><td class="num">${rd.rate?rd.rate.toFixed(2)+' €':'-'}</td><td class="num">${rd.amt.toFixed(2)} €</td></tr>`;
   }).join('');
   if(km>0) rows += `<tr><td>Frais kilométriques</td><td class="num">${km} km</td><td class="num">${kmRate.toFixed(2)} €</td><td class="num">${kmAmt.toFixed(2)} €</td></tr>`;
   if(peage>0) rows += `<tr><td>Péage</td><td class="num">-</td><td class="num">-</td><td class="num">${peage.toFixed(2)} €</td></tr>`;
   if(parking>0) rows += `<tr><td>Parking</td><td class="num">-</td><td class="num">-</td><td class="num">${parking.toFixed(2)} €</td></tr>`;
+  if(taxi>0) rows += `<tr><td>Taxi</td><td class="num">-</td><td class="num">-</td><td class="num">${taxi.toFixed(2)} €</td></tr>`;
   if(meal>0) rows += `<tr><td>Repas</td><td class="num">-</td><td class="num">-</td><td class="num">${meal.toFixed(2)} €</td></tr>`;
 
   const html = `<div id="invoice">
@@ -2318,8 +2367,8 @@ function confirmInvoiceExtras(){
     bookingId: list.length===1 ? firstBk.id : null,
     bookingIds: list.map(b=>b.id),
     state: {
-      client: client.name, invDate, tva: tvaPct, offType, offVal, km, peage, parking, meal,
-      items: rowsData.map(rd=>({ desc: rd.b.label||'Prestation', qty: rd.qty, rate: rd.rate, from: rd.from, to: rd.to, dates: rd.b.date?[rd.b.date]:[] }))
+      client: client.name, invDate, tva: tvaPct, offType, offVal, km, peage, parking, taxi, meal,
+      items: rowsData.map(rd=>({ desc: rd.b.label||'Prestation', qty: rd.qty, rate: rd.rate, from: rd.from, to: rd.to, forfait: !!rd.forfait, dates: rd.b.date?[rd.b.date]:[] }))
     },
     html
   });

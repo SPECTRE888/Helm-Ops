@@ -101,6 +101,12 @@ body{margin:0;background:var(--bg);color:var(--text);font-size:14px;font-weight:
 .seg-ctl button.on{color:var(--gold);background:var(--gold-bg)}
 /* Facture de débours : on masque ce qui n'a pas de sens (frais, offert, repas, horaires) */
 #tab-facture.debours .fact-std-only{display:none!important}
+/* Section Frais repliable */
+#tab-facture h2.frais-toggle{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+#tab-facture h2.frais-toggle .frais-sum{margin-left:auto;font-weight:400;letter-spacing:0;color:var(--text2)}
+#tab-facture h2.frais-toggle .chev{display:inline-block;transition:transform .15s;font-size:10px}
+#tab-facture h2.frais-toggle.closed .chev{transform:rotate(-90deg)}
+#fraisBody.closed{display:none}
 #tab-facture:not(.debours) .debours-only{display:none!important}
 .inv-linkref{font-size:11px;color:#666;margin:-6px 0 14px}
 #tab-facture.debours .i-from,#tab-facture.debours .i-to{display:none}
@@ -213,6 +219,12 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield;}
 .item-row .row2 button{padding:8px 10px;font-size:12px;background:transparent;border:1px solid var(--border2);color:var(--text2);border-radius:4px;}
 .item-row .row2 button:hover{border-color:var(--gold-border);color:var(--gold);}
 .rline-compact{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+/* Ligne au forfait : montant direct, pas d'horaires */
+.item-row.forfait .i-from,.item-row.forfait .i-to{display:none}
+.item-row .row2 .rline-actions{grid-template-columns:1fr 1fr 1fr}
+.item-row .row2 button.i-forfait.on{border-color:var(--gold-border);color:var(--gold);background:var(--gold-bg)}
+#tab-facture.debours .i-forfait{display:none}
+#tab-facture.debours .item-row .row2 .rline-actions{grid-template-columns:1fr 1fr}
 .i-dates-chips{display:flex;flex-wrap:wrap;gap:4px;}
 .i-dates-chips:empty{display:none;}
 .date-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface3);border:1px solid var(--border2);border-radius:12px;padding:2px 4px 2px 8px;font-size:11px;color:var(--text);}
@@ -1159,8 +1171,9 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
         <input id="workDate" type="month" oninput="render()">
         <div id="tvaFieldWrap" style="display:none;"><label data-i18n="lbl_tva_pct">TVA (%)</label><input id="tva" type="number" value="0" oninput="render()"></div>
 
-        <h2 class="fact-std-only" data-i18n="fact_frais_title">Frais déplacement</h2>
-        <div class="row fact-std-only">
+        <h2 class="fact-std-only frais-toggle closed" id="fraisToggle" onclick="toggleFrais()"><span class="chev">▾</span><span data-i18n="fact_frais_title">Frais déplacement</span><span class="frais-sum" id="fraisSum"></span></h2>
+        <div id="fraisBody" class="fact-std-only closed">
+        <div class="row">
           <div><label data-i18n="lbl_km">Km parcourus</label><input id="km" type="number" value="0" oninput="render()"></div>
           <div><label data-i18n="lbl_tarif_km">Tarif km</label>
             <select id="kmRate" onchange="toggleKmRateCustom();render()">
@@ -1171,9 +1184,14 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
             <input id="kmRateCustom" type="number" step="0.01" min="0" value="0" oninput="render()" style="display:none;margin-top:6px;" data-i18n-ph="ph_tarif_km_autre" placeholder="€/km">
           </div>
         </div>
-        <div class="row fact-std-only">
+        <div class="row">
           <div><label data-i18n="lbl_peage">Péage</label><input id="peage" type="number" value="0" oninput="render()"></div>
           <div><label data-i18n="lbl_parking">Parking</label><input id="parking" type="number" value="0" oninput="render()"></div>
+        </div>
+        <div class="row">
+          <div><label data-i18n="lbl_taxi">Taxi</label><input id="taxi" type="number" value="0" oninput="render()"></div>
+          <div></div>
+        </div>
         </div>
 
         <div class="toggle-row">
@@ -1490,7 +1508,7 @@ cli_col_client:'Client', cli_col_prefixe:'Préfixe', cli_col_adresse:'Adresse', 
 btn_info:'Infos', row_client_depuis:'Client depuis',
 fact_client_title:'Client', ph_client_search:'Tape le nom du client...', fact_invoice_title:'Facture', lbl_num_facture:'N° facture', lbl_date:'Date',
 lbl_date_travaillee:'Date travaillée', hint_date_travaillee:'(pour rattacher le CA au bon mois)', lbl_tva_pct:'TVA (%)',
-fact_frais_title:'Frais déplacement', lbl_km:'Km parcourus', lbl_tarif_km:'Tarif km', opt_tarif_km_autre:'Autre', ph_tarif_km_autre:'€/km', lbl_peage:'Péage', lbl_parking:'Parking',
+fact_frais_title:'Frais déplacement', lbl_km:'Km parcourus', lbl_tarif_km:'Tarif km', opt_tarif_km_autre:'Autre', ph_tarif_km_autre:'€/km', lbl_peage:'Péage', lbl_parking:'Parking', lbl_taxi:'Taxi',
 toggle_offert:'Offert', toggle_email:'Email', toggle_repas:'Repas', lbl_type:'Type', lbl_valeur:'Valeur',
 lbl_objet:'Objet', ph_objet:'Facture (numéro auto si vide)', lbl_message:'Message', ph_message:'Petit mot avant la facture (optionnel)', lbl_montant_repas:'Montant repas',
 fact_prestations_title:'Prestations', btn_add_line:'+ Ajouter une ligne', btn_duplicate:'Dupliquer',
@@ -1555,7 +1573,7 @@ legal_modal_title:'Mentions légales',
 inv_facture_label:'Facture', inv_debours_label:'Facture de débours', lbl_deb_link:'Rattachée à la facture', opt_deb_link_none:'Aucune (débours indépendants)', inv_deb_link:'Débours relatifs à la facture n° {num}', toast_deb_new:'Nouvelle facture de débours{link}. La facture {num} n\'est pas modifiée.', doc_kind_facture:'Facture', doc_kind_debours:'Facture de débours', ph_debours_amount:'Montant €', inv_debours_mention:"Débours refacturés à l'euro près, payés au nom et pour le compte du client — exclus de la base d'imposition à la TVA (art. 267 II-2° du CGI). Justificatifs disponibles sur demande", inv_num:'N° de facture', inv_date:'Date', inv_de:'De', inv_a:'À',
 inv_desc:'Description', inv_qte:'Qté', inv_unitaire:'Unitaire', inv_montant:'Montant',
 inv_sous_total:'Sous-total', inv_tva:'TVA', inv_offert:'Offert', inv_total_regler:'Total à régler', inv_reglement:'Règlement',
-inv_km:'Frais kilométriques', inv_peage:'Péage', inv_parking:'Parking', inv_repas:'Repas',
+inv_km:'Frais kilométriques', inv_peage:'Péage', inv_parking:'Parking', inv_taxi:'Taxi', inv_forfait:'Forfait', btn_forfait:'Forfait', title_forfait:'Facturer cette ligne au forfait (montant fixe, sans heures)', ph_forfait_amount:'Montant forfait €', inv_repas:'Repas',
 inv_votre_entreprise:'Votre entreprise', inv_titulaire:'Titulaire',
 legal_copyright:'© {year} Jérôme Jarrige. Tous droits réservés.',
 legal_editeur_title:'Éditeur', legal_editeur_body:'Jérôme Jarrige — Entrepreneur individuel<br>Contact : <a href="mailto:Jarrige.jerome@hotmail.fr" style="color:var(--gold);text-decoration:none">Jarrige.jerome@hotmail.fr</a>',
@@ -1606,7 +1624,7 @@ cli_col_client:'Client', cli_col_prefixe:'Prefix', cli_col_adresse:'Address', cl
 btn_info:'Info', row_client_depuis:'Client since',
 fact_client_title:'Client', ph_client_search:"Type the client's name...", fact_invoice_title:'Invoice', lbl_num_facture:'Invoice no.', lbl_date:'Date',
 lbl_date_travaillee:'Work date', hint_date_travaillee:'(to attribute revenue to the right month)', lbl_tva_pct:'VAT (%)',
-fact_frais_title:'Travel expenses', lbl_km:'Distance (km)', lbl_tarif_km:'Rate per km', opt_tarif_km_autre:'Other', ph_tarif_km_autre:'€/km', lbl_peage:'Toll', lbl_parking:'Parking',
+fact_frais_title:'Travel expenses', lbl_km:'Distance (km)', lbl_tarif_km:'Rate per km', opt_tarif_km_autre:'Other', ph_tarif_km_autre:'€/km', lbl_peage:'Toll', lbl_parking:'Parking', lbl_taxi:'Taxi',
 toggle_offert:'Discount', toggle_email:'Email', toggle_repas:'Meal', lbl_type:'Type', lbl_valeur:'Value',
 lbl_objet:'Subject', ph_objet:'Invoice (auto number if empty)', lbl_message:'Message', ph_message:'A short note before the invoice (optional)', lbl_montant_repas:'Meal amount',
 fact_prestations_title:'Services', btn_add_line:'+ Add a line', btn_duplicate:'Duplicate',
@@ -1671,7 +1689,7 @@ legal_modal_title:'Legal notice',
 inv_facture_label:'Invoice', inv_debours_label:'Disbursement invoice', lbl_deb_link:'Linked to invoice', opt_deb_link_none:'None (standalone disbursements)', inv_deb_link:'Disbursements related to invoice no. {num}', toast_deb_new:'New disbursement invoice{link}. Invoice {num} is unchanged.', doc_kind_facture:'Invoice', doc_kind_debours:'Disbursement invoice', ph_debours_amount:'Amount €', inv_debours_mention:'Disbursements re-invoiced at cost, paid in the name and on behalf of the client — excluded from the VAT taxable base (art. 267 II-2° French Tax Code). Receipts available on request', inv_num:'Invoice no.', inv_date:'Date', inv_de:'From', inv_a:'To',
 inv_desc:'Description', inv_qte:'Qty', inv_unitaire:'Unit price', inv_montant:'Amount',
 inv_sous_total:'Subtotal', inv_tva:'VAT', inv_offert:'Discount', inv_total_regler:'Total due', inv_reglement:'Payment',
-inv_km:'Mileage expenses', inv_peage:'Toll', inv_parking:'Parking', inv_repas:'Meal',
+inv_km:'Mileage expenses', inv_peage:'Toll', inv_parking:'Parking', inv_taxi:'Taxi', inv_forfait:'Flat fee', btn_forfait:'Flat fee', title_forfait:'Bill this line as a flat fee (fixed amount, no hours)', ph_forfait_amount:'Flat fee €', inv_repas:'Meal',
 inv_votre_entreprise:'Your company', inv_titulaire:'Account holder',
 legal_copyright:'© {year} Jérôme Jarrige. All rights reserved.',
 legal_editeur_title:'Publisher', legal_editeur_body:'Jérôme Jarrige — Sole proprietor<br>Contact: <a href="mailto:Jarrige.jerome@hotmail.fr" style="color:var(--gold);text-decoration:none">Jarrige.jerome@hotmail.fr</a>',
@@ -1722,7 +1740,7 @@ cli_col_client:'Cliente', cli_col_prefixe:'Prefijo', cli_col_adresse:'Dirección
 btn_info:'Info', row_client_depuis:'Cliente desde',
 fact_client_title:'Cliente', ph_client_search:'Escribe el nombre del cliente...', fact_invoice_title:'Factura', lbl_num_facture:'N.º factura', lbl_date:'Fecha',
 lbl_date_travaillee:'Fecha de trabajo', hint_date_travaillee:'(para asignar la facturación al mes correcto)', lbl_tva_pct:'IVA (%)',
-fact_frais_title:'Gastos de desplazamiento', lbl_km:'Kilómetros recorridos', lbl_tarif_km:'Tarifa por km', opt_tarif_km_autre:'Otra', ph_tarif_km_autre:'€/km', lbl_peage:'Peaje', lbl_parking:'Aparcamiento',
+fact_frais_title:'Gastos de desplazamiento', lbl_km:'Kilómetros recorridos', lbl_tarif_km:'Tarifa por km', opt_tarif_km_autre:'Otra', ph_tarif_km_autre:'€/km', lbl_peage:'Peaje', lbl_parking:'Aparcamiento', lbl_taxi:'Taxi',
 toggle_offert:'Descuento', toggle_email:'Email', toggle_repas:'Comida', lbl_type:'Tipo', lbl_valeur:'Valor',
 lbl_objet:'Asunto', ph_objet:'Factura (número automático si está vacío)', lbl_message:'Mensaje', ph_message:'Una nota antes de la factura (opcional)', lbl_montant_repas:'Importe de la comida',
 fact_prestations_title:'Servicios', btn_add_line:'+ Añadir una línea', btn_duplicate:'Duplicar',
@@ -1787,7 +1805,7 @@ legal_modal_title:'Aviso legal',
 inv_facture_label:'Factura', inv_debours_label:'Factura de gastos suplidos', lbl_deb_link:'Vinculada a la factura', opt_deb_link_none:'Ninguna (gastos independientes)', inv_deb_link:'Gastos suplidos relativos a la factura n.º {num}', toast_deb_new:'Nueva factura de gastos suplidos{link}. La factura {num} no se modifica.', doc_kind_facture:'Factura', doc_kind_debours:'Gastos suplidos', ph_debours_amount:'Importe €', inv_debours_mention:'Gastos suplidos refacturados al coste, pagados en nombre y por cuenta del cliente — excluidos de la base imponible del IVA (art. 267 II-2° del CGI francés). Justificantes disponibles a petición', inv_num:'N.º de factura', inv_date:'Fecha', inv_de:'De', inv_a:'Para',
 inv_desc:'Descripción', inv_qte:'Cant.', inv_unitaire:'Precio unitario', inv_montant:'Importe',
 inv_sous_total:'Subtotal', inv_tva:'IVA', inv_offert:'Descuento', inv_total_regler:'Total a pagar', inv_reglement:'Pago',
-inv_km:'Gastos de kilometraje', inv_peage:'Peaje', inv_parking:'Aparcamiento', inv_repas:'Comida',
+inv_km:'Gastos de kilometraje', inv_peage:'Peaje', inv_parking:'Aparcamiento', inv_taxi:'Taxi', inv_forfait:'Tarifa fija', btn_forfait:'Tarifa fija', title_forfait:'Facturar esta línea con tarifa fija (importe fijo, sin horas)', ph_forfait_amount:'Tarifa fija €', inv_repas:'Comida',
 inv_votre_entreprise:'Tu empresa', inv_titulaire:'Titular',
 legal_copyright:'© {year} Jérôme Jarrige. Todos los derechos reservados.',
 legal_editeur_title:'Editor', legal_editeur_body:'Jérôme Jarrige — Autónomo (empresario individual)<br>Contacto: <a href="mailto:Jarrige.jerome@hotmail.fr" style="color:var(--gold);text-decoration:none">Jarrige.jerome@hotmail.fr</a>',
@@ -1958,6 +1976,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.206', fr:['Nouveau champ Taxi dans les frais de déplacement (Mac et iPhone). La section Frais se replie et se déplie d\'un clic : le total des frais reste affiché quand elle est fermée, et elle s\'ouvre d\'elle-même sur une facture qui contient des frais.', 'Nouveau : lignes au forfait. Sur Mac, bouton Forfait sur chaque ligne (montant fixe, sans heures) ; sur iPhone, interrupteur « Au forfait » au moment de facturer une presta.']},
   {v:'1.1.205', fr:['Mac : l\'app ne se recharge plus toute seule en ramenant au tableau de bord. La synchronisation avec le cloud met à jour l\'écran sur place, sans perdre ce que tu es en train de saisir.']},
   {v:'1.1.204', fr:['Historique des factures : le menu de statut ne chevauche plus les boutons Modifier / Dupliquer / PDF / Envoyer.']},
   {v:'1.1.203', fr:['Débours : passer de Facture à Débours après avoir enregistré une facture n\'écrase plus cette facture (un nouveau document est créé). Une facture de débours peut maintenant être rattachée à une facture du client, ou rester indépendante (mention sur le PDF).']},
@@ -2332,8 +2351,22 @@ function setInvKind(k){
   document.getElementById('tab-facture').classList.toggle('debours', invKind==='debours');
   document.getElementById('kind-facture').classList.toggle('on', invKind==='facture');
   document.getElementById('kind-debours').classList.toggle('on', invKind==='debours');
-  document.querySelectorAll('.item-row .i-rate').forEach(el=>el.placeholder = invKind==='debours' ? t('ph_debours_amount') : '€/h');
+  document.querySelectorAll('.item-row').forEach(r=>r.querySelector('.i-rate').placeholder = itemRatePlaceholder(r.classList.contains('forfait')));
   render();
+}
+// Section Frais déplacement repliable : état mémorisé, et ouverte d'office si la facture chargée a des frais.
+function setFraisOpen(open){
+  fraisToggle.classList.toggle('closed', !open);
+  fraisBody.classList.toggle('closed', !open);
+}
+function toggleFrais(){
+  const open = fraisBody.classList.contains('closed');
+  setFraisOpen(open);
+  localStorage.setItem('fraisOpen', open ? '1' : '0');
+}
+function openFraisIfUsed(){
+  const used = ['km','peage','parking','taxi'].some(id=>(parseFloat(document.getElementById(id).value)||0)>0);
+  setFraisOpen(used || localStorage.getItem('fraisOpen')==='1');
 }
 // Clic sur Facture / Facture de débours dans le formulaire. Si le formulaire contient une facture
 // déjà enregistrée, on ne la convertit JAMAIS (ça l'écrasait, même numéro) : on ouvre un nouveau
@@ -3160,6 +3193,7 @@ function collectInvoiceState(){
     kmRateCustom: kmRateCustom.value,
     peage: peage.value,
     parking: parking.value,
+    taxi: taxi.value,
     meal: meal.value,
     items: [...document.querySelectorAll('.item-row')].map(r=>({
       desc: r.querySelector('.i-desc').value,
@@ -3167,6 +3201,7 @@ function collectInvoiceState(){
       rate: r.querySelector('.i-rate').value,
       from: r.querySelector('.i-from').value,
       to: r.querySelector('.i-to').value,
+      forfait: r.classList.contains('forfait'),
       dates: JSON.parse(r.querySelector('.i-dates').value||'[]')
     }))
   };
@@ -3191,14 +3226,15 @@ function editInvoice(num){
   toggleKmRateCustom();
   peage.value = s.peage||0;
   parking.value = s.parking||0;
+  taxi.value = s.taxi||0;
   meal.value = s.meal||0;
   mealEnabled.checked = (parseFloat(s.meal)||0) > 0;
   mealFields.style.display = mealEnabled.checked ? 'block' : 'none';
   invKind = s.kind==='debours' ? 'debours' : 'facture';
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
-  (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
+  (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : []), !!it.forfait));
   setInvKind(invKind);
-  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; render();
+  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; openFraisIfUsed(); render();
   showTab('facture');
   showToast(t('toast_invoice_loaded',{num}));
 }
@@ -3223,14 +3259,15 @@ function duplicateInvoice(num){
   toggleKmRateCustom();
   peage.value = s.peage||0;
   parking.value = s.parking||0;
+  taxi.value = s.taxi||0;
   meal.value = s.meal||0;
   mealEnabled.checked = (parseFloat(s.meal)||0) > 0;
   mealFields.style.display = mealEnabled.checked ? 'block' : 'none';
   invKind = s.kind==='debours' ? 'debours' : 'facture';
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
-  (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
+  (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : []), !!it.forfait));
   setInvKind(invKind);
-  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; render();
+  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; openFraisIfUsed(); render();
   showTab('facture');
   showToast(t('toast_invoice_duplicated',{num:invNum.value, from:num}));
 }
@@ -3257,6 +3294,7 @@ function newInvoiceForm(kind){
   toggleKmRateCustom();
   peage.value = 0;
   parking.value = 0;
+  taxi.value = 0;
   meal.value = 0;
   mealEnabled.checked = false;
   mealFields.style.display = 'none';
@@ -4066,22 +4104,26 @@ function calcRange(input){
   }
   render();
 }
-function addItem(desc='',qty='',rate='',from='',to='',dates=[]){
-  if(rate===''){ const c = currentClient(); if(c && c.defaultRate) rate = c.defaultRate; }
+function itemRatePlaceholder(forfait){
+  return invKind==='debours' ? t('ph_debours_amount') : forfait ? t('ph_forfait_amount') : '€/h';
+}
+function addItem(desc='',qty='',rate='',from='',to='',dates=[],forfait=false){
+  if(rate==='' && !forfait){ const c = currentClient(); if(c && c.defaultRate) rate = c.defaultRate; }
   const div = document.createElement('div');
-  div.className='item-row';
+  div.className='item-row'+(forfait?' forfait':'');
   div.innerHTML = `<div class="row2">
       <div class="i-dates-chips"></div>
       <input type="hidden" class="i-dates" value="${JSON.stringify(dates).replace(/"/g,'&quot;')}">
       <input type="hidden" class="i-qty" value="${esc(qty)}">
       <div class="rline-compact">
         <input type="date" class="i-date-input" title="Ajoute une date de prestation" onchange="addDateChip(this)">
-        <input type="number" class="i-rate" placeholder="${invKind==='debours'?t('ph_debours_amount'):'€/h'}" value="${esc(rate)}" oninput="render()">
+        <input type="number" class="i-rate" placeholder="${itemRatePlaceholder(forfait)}" value="${esc(rate)}" oninput="render()">
         <input type="time" class="i-from" title="${t('title_debut')}" value="${esc(from)}" onchange="calcRange(this)">
         <input type="time" class="i-to" title="${t('title_fin')}" value="${esc(to)}" onchange="calcRange(this)">
       </div>
       <textarea placeholder="Description" class="i-desc" oninput="render()">${esc(desc)}</textarea>
       <div class="rline rline-actions">
+        <button class="btn-line i-forfait${forfait?' on':''}" onclick="toggleItemForfait(this)" title="${t('title_forfait')}">${t('btn_forfait')}</button>
         <button class="btn-line" onclick="duplicateItem(this)">Dupliquer</button>
         <button class="btn-line" onclick="this.closest('.item-row').remove();render()">Supprimer</button>
       </div>
@@ -4116,9 +4158,18 @@ function removeDateChip(btn, dateStr){
   renderDateChips(row);
   render();
 }
+// Bascule une ligne en forfait (montant saisi directement, sans heures) ou en tarif horaire.
+function toggleItemForfait(btn){
+  const row = btn.closest('.item-row');
+  const on = !row.classList.contains('forfait');
+  row.classList.toggle('forfait', on);
+  btn.classList.toggle('on', on);
+  row.querySelector('.i-rate').placeholder = itemRatePlaceholder(on);
+  render();
+}
 function duplicateItem(btn){
   const row = btn.closest('.item-row');
-  addItem(row.querySelector('.i-desc').value, row.querySelector('.i-qty').value, row.querySelector('.i-rate').value, row.querySelector('.i-from').value, row.querySelector('.i-to').value, JSON.parse(row.querySelector('.i-dates').value||'[]'));
+  addItem(row.querySelector('.i-desc').value, row.querySelector('.i-qty').value, row.querySelector('.i-rate').value, row.querySelector('.i-from').value, row.querySelector('.i-to').value, JSON.parse(row.querySelector('.i-dates').value||'[]'), row.classList.contains('forfait'));
   render();
 }
 addItem();
@@ -4190,11 +4241,14 @@ function render(){
     const qty=parseFloat(r.querySelector('.i-qty').value)||0;
     const rate=parseFloat(r.querySelector('.i-rate').value)||0;
     // Débours : une ligne = une dépense, montant saisi directement (pas d'horaire ni de quantité).
-    const amt=deb ? rate : qty*rate;
+    const forfait = !deb && r.classList.contains('forfait');
+    const amt=(deb||forfait) ? rate : qty*rate;
     sub+=amt;
-    const descCell = [dates.length ? `<b>${formatFrDatesGrouped(dates)}</b>` : '', (!deb&&from&&to) ? `${esc(from)} – ${esc(to)}` : '', esc(desc)].filter(Boolean).join(' · ');
+    const descCell = [dates.length ? `<b>${formatFrDatesGrouped(dates)}</b>` : '', (!deb&&!forfait&&from&&to) ? `${esc(from)} – ${esc(to)}` : '', esc(desc)].filter(Boolean).join(' · ');
     pItems.innerHTML += deb
       ? `<tr><td>${descCell}</td><td class="num">-</td><td class="num">-</td><td class="num">${amt.toFixed(2)} €</td></tr>`
+      : forfait
+      ? `<tr><td>${descCell}</td><td class="num">${t('inv_forfait')}</td><td class="num">${amt.toFixed(2)} €</td><td class="num">${amt.toFixed(2)} €</td></tr>`
       : `<tr><td>${descCell}</td><td class="num">${qty||''}</td><td class="num">${rate?rate.toFixed(2)+' €':'-'}</td><td class="num">${amt.toFixed(2)} €</td></tr>`;
   });
   const kmVal = deb ? 0 : (parseFloat(km.value)||0);
@@ -4213,6 +4267,13 @@ function render(){
     sub+=parkingVal;
     pItems.innerHTML += `<tr><td>${t('inv_parking')}</td><td class="num">-</td><td class="num">-</td><td class="num">${parkingVal.toFixed(2)} €</td></tr>`;
   }
+  const taxiVal = deb ? 0 : (parseFloat(taxi.value)||0);
+  if(taxiVal>0){
+    sub+=taxiVal;
+    pItems.innerHTML += `<tr><td>${t('inv_taxi')}</td><td class="num">-</td><td class="num">-</td><td class="num">${taxiVal.toFixed(2)} €</td></tr>`;
+  }
+  const fraisTot = (kmVal>0 ? kmVal*getKmRateVal() : 0) + peageVal + parkingVal + taxiVal;
+  fraisSum.textContent = fraisTot>0 ? fraisTot.toFixed(2)+' €' : '';
   const mealVal = (!deb && mealEnabled.checked) ? (parseFloat(meal.value)||0) : 0;
   if(mealVal>0){
     sub+=mealVal;
@@ -4398,6 +4459,7 @@ async function sendInvoice(){
 
 applyI18n();
 function bootApp(){
+  openFraisIfUsed();
   loadFrom(); loadCaSettings(); renderGmailUI(); renderClientList(); refreshClientSelect(); render(); renderPlanning(); renderDashboard();
   refreshCompteView();
   initUpdateSystem();
