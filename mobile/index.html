@@ -713,7 +713,8 @@ button{cursor:pointer;border:none;border-radius:4px;padding:8px 16px;font-size:1
   <div class="modal-box modal-box-lg">
     <div class="modal-header"><span>Facture de débours</span><button class="modal-close" onclick="closeDeboursModal()">×</button></div>
     <p style="font-size:11px;color:var(--text3);margin:0 0 8px;">Dépenses avancées pour le compte du client, refacturées à l'euro près, sans TVA. Non comptées dans le CA.</p>
-    <label>Client</label><select id="debClient"></select>
+    <label>Client</label><select id="debClient" onchange="refreshDebLinkMobile()"></select>
+    <label>Rattacher à une facture (optionnel)</label><select id="debLink"></select>
     <label>Date</label><input id="debDate" type="date">
     <label>Dépenses</label>
     <div id="debLines"></div>
@@ -1972,7 +1973,7 @@ function invoiceCardHtml(i){
   const color = (i.status==='Envoyée'||i.status==='Payée') ? 'var(--green)' : 'var(--gold)';
   return `<div class="mcard" style="--bl:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'}">
     <b>${esc(i.num)}</b>${isDebours(i)?' <span style="font-size:9px;letter-spacing:.08em;color:var(--gold);border:1px solid var(--gold-border);border-radius:3px;padding:1px 4px;">DÉBOURS</span>':''} — ${esc(i.client)}<br>
-    <span style="color:var(--text2);font-size:12px;">${esc(i.date||'')}</span><br>
+    <span style="color:var(--text2);font-size:12px;">${esc(i.date||'')}${isDebours(i)&&i.state.linkedTo?' · rattachée à '+esc(i.state.linkedTo):''}</span><br>
     <span style="font-weight:600;">${esc(i.total)}</span>
     <select onchange="updateInvoiceStatusMobile('${escJsAttr(i.num)}', this.value)" style="width:auto;display:inline-block;margin-left:8px;padding:3px 8px;font-size:11px;font-weight:600;color:${color};">
       <option value="À envoyer"${i.status==='À envoyer'?' selected':''}>À envoyer</option>
@@ -1983,6 +1984,7 @@ function invoiceCardHtml(i){
       <button class="btn-line" onclick="viewInvoiceMobile('${escJsAttr(i.num)}')">Aperçu</button>
       <button class="btn-line" onclick="downloadInvoicePdfMobile('${escJsAttr(i.num)}')">Télécharger le PDF</button>
       <button class="btn-line" onclick="sendInvoiceMobile('${escJsAttr(i.num)}')">Envoyer</button>
+      ${isDebours(i)?'':`<button class="btn-line" onclick="openDeboursModal('${escJsAttr(i.client)}','${escJsAttr(i.num)}')">+ Débours</button>`}
       <button class="btn-line" style="color:var(--red);" onclick="deleteInvoiceMobile('${escJsAttr(i.num)}')">Supprimer</button>
     </div>
   </div>`;
@@ -2334,10 +2336,19 @@ function confirmInvoiceExtras(){
 // Sommes avancées au nom et pour le compte du client, refacturées à l'euro près :
 // pas de TVA (art. 267 II-2° du CGI), pas de CA. Même numérotation que les factures.
 function isDebours(i){ return !!(i && i.state && i.state.kind==='debours'); }
-function openDeboursModal(){
+function refreshDebLinkMobile(sel){
+  const client = document.getElementById('debClient').value;
+  const list = storeArr('invoices').filter(i=>!isDebours(i) && i.client===client).slice().reverse();
+  document.getElementById('debLink').innerHTML = '<option value="">Aucune (débours indépendants)</option>' +
+    list.map(i=>`<option value="${esc(i.num)}">${esc(i.num)}${i.date?' — '+esc(formatFrDate(i.date)):''} — ${esc(i.total)}</option>`).join('');
+  document.getElementById('debLink').value = sel||'';
+}
+function openDeboursModal(clientName, linkNum){
   const clients = storeArr('clients').slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''));
   if(!clients.length){ showToast('⚠ Ajoute d\'abord un client.'); return; }
   document.getElementById('debClient').innerHTML = clients.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+  if(clientName && clients.some(c=>c.name===clientName)) document.getElementById('debClient').value = clientName;
+  refreshDebLinkMobile(linkNum);
   document.getElementById('debDate').value = todayStr();
   document.getElementById('debLines').innerHTML = '';
   addDeboursLine();
@@ -2378,6 +2389,7 @@ function confirmDebours(){
   const invDate = document.getElementById('debDate').value || todayStr();
   const num = nextInvoiceNumber(client.prefix);
   const total = lines.reduce((s,l)=>s+l.amt,0);
+  const linkedTo = document.getElementById('debLink').value || '';
   const rows = lines.map(l=>{
     const descCell = [l.date?`<b>${formatFrDate(l.date)}</b>`:'', esc(l.desc)].filter(Boolean).join(' · ');
     return `<tr><td>${descCell}</td><td class="num">-</td><td class="num">-</td><td class="num">${l.amt.toFixed(2)} €</td></tr>`;
@@ -2392,6 +2404,7 @@ function confirmDebours(){
       <div><div class="inv-label">N° de facture</div><div class="inv-value">${esc(num)}</div></div>
       <div style="text-align:right;"><div class="inv-label">Date</div><div class="inv-value">${formatFrDate(invDate)}</div></div>
     </div>
+    ${linkedTo?`<div class="inv-linkref" style="font-size:11px;color:#666;margin:-6px 0 14px;">Débours relatifs à la facture n° ${esc(linkedTo)}</div>`:''}
     <div class="from-to">
       <div><h3>De</h3><div><b>${esc(from.name||'')}</b><br>${esc(from.addr||'')}<br>${esc(from.contact||'')}</div></div>
       <div style="text-align:right;"><h3>À</h3><div><b>${esc(client.name)}</b><br>${esc(client.billingAddr||client.addr||'')}<br>${esc(client.email||'')}${client.siret?'<br>SIRET : '+esc(client.siret):''}</div></div>
@@ -2426,7 +2439,7 @@ function confirmDebours(){
     total: total.toFixed(2)+' €',
     status: 'À envoyer',
     state: {
-      kind: 'debours', client: client.name, invDate, tva: 0, offType: 'pct', offVal: 0, km: 0, peage: 0, parking: 0, meal: 0,
+      kind: 'debours', linkedTo, client: client.name, invDate, tva: 0, offType: 'pct', offVal: 0, km: 0, peage: 0, parking: 0, meal: 0,
       items: lines.map(l=>({ desc: l.desc, qty: 1, rate: l.amt, from: '', to: '', dates: l.date?[l.date]:[] }))
     },
     html
@@ -2435,7 +2448,7 @@ function confirmDebours(){
   closeDeboursModal();
   facturesView = 'creees';
   renderActiveTab();
-  showToast(`✔ Facture de débours ${num} créée.`);
+  showToast(`✔ Facture de débours ${num} créée${linkedTo?' (rattachée à '+linkedTo+')':''}.`);
 }
 
 // --- Boot ---

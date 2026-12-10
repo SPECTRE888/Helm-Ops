@@ -101,6 +101,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-size:14px;font-weight:
 .seg-ctl button.on{color:var(--gold);background:var(--gold-bg)}
 /* Facture de débours : on masque ce qui n'a pas de sens (frais, offert, repas, horaires) */
 #tab-facture.debours .fact-std-only{display:none!important}
+#tab-facture:not(.debours) .debours-only{display:none!important}
+.inv-linkref{font-size:11px;color:#666;margin:-6px 0 14px}
 #tab-facture.debours .i-from,#tab-facture.debours .i-to{display:none}
 .doc-kind{display:flex;margin:0 0 8px}.doc-kind button{flex:1}
 .kind-badge{display:inline-block;margin-left:6px;padding:1px 5px;border:1px solid var(--gold-border);border-radius:3px;font-size:8.5px;letter-spacing:.08em;color:var(--gold);vertical-align:middle}
@@ -1145,7 +1147,8 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
         <datalist id="clientNames"></datalist>
 
         <h2 data-i18n="fact_invoice_title">Facture</h2>
-        <div class="seg-ctl doc-kind"><button id="kind-facture" class="on" onclick="setInvKind('facture')" data-i18n="doc_kind_facture">Facture</button><button id="kind-debours" onclick="setInvKind('debours')" data-i18n="doc_kind_debours">Facture de débours</button></div>
+        <div class="seg-ctl doc-kind"><button id="kind-facture" class="on" onclick="switchInvKind('facture')" data-i18n="doc_kind_facture">Facture</button><button id="kind-debours" onclick="switchInvKind('debours')" data-i18n="doc_kind_debours">Facture de débours</button></div>
+        <div class="debours-only"><label data-i18n="lbl_deb_link">Rattachée à la facture</label><select id="debLink" onchange="render()"><option value="" data-i18n="opt_deb_link_none">Aucune (débours indépendants)</option></select></div>
         <div class="row">
           <div><label data-i18n="lbl_num_facture">N° facture</label><input id="invNum" readonly></div>
           <div><label data-i18n="lbl_date">Date</label><input id="invDate" type="date" oninput="render()"></div>
@@ -1324,6 +1327,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
     <div><div class="inv-label" id="pNumLabel">N° de facture</div><div class="inv-value" id="pInvNum"></div></div>
     <div style="text-align:right;"><div class="inv-label" id="pDateLabel">Date</div><div class="inv-value" id="pDate"></div></div>
   </div>
+  <div class="inv-linkref" id="pLinkRef" style="display:none;"></div>
   <div class="from-to">
     <div><h3 id="pDeLabel">De</h3><div id="pFrom"></div></div>
     <div style="text-align:right;"><h3 id="pALabel">À</h3><div id="pTo"></div></div>
@@ -1546,7 +1550,7 @@ preview_title:'Aperçu facture', title_debut:'Début', title_fin:'Fin',
 email_default_body_vous:"Bonjour,\n\nVeuillez trouver ci-joint votre facture {num}.\n\nN'hésitez pas à me contacter pour toute question.\n\nCordialement,\n{name}",
 email_default_body_tu:"Salut,\n\nTu trouveras ci-joint ta facture {num}.\n\nN'hésite pas à me contacter pour toute question.\n\nÀ bientôt,\n{name}",
 legal_modal_title:'Mentions légales',
-inv_facture_label:'Facture', inv_debours_label:'Facture de débours', doc_kind_facture:'Facture', doc_kind_debours:'Facture de débours', ph_debours_amount:'Montant €', inv_debours_mention:"Débours refacturés à l'euro près, payés au nom et pour le compte du client — exclus de la base d'imposition à la TVA (art. 267 II-2° du CGI). Justificatifs disponibles sur demande", inv_num:'N° de facture', inv_date:'Date', inv_de:'De', inv_a:'À',
+inv_facture_label:'Facture', inv_debours_label:'Facture de débours', lbl_deb_link:'Rattachée à la facture', opt_deb_link_none:'Aucune (débours indépendants)', inv_deb_link:'Débours relatifs à la facture n° {num}', toast_deb_new:'Nouvelle facture de débours{link}. La facture {num} n\'est pas modifiée.', doc_kind_facture:'Facture', doc_kind_debours:'Facture de débours', ph_debours_amount:'Montant €', inv_debours_mention:"Débours refacturés à l'euro près, payés au nom et pour le compte du client — exclus de la base d'imposition à la TVA (art. 267 II-2° du CGI). Justificatifs disponibles sur demande", inv_num:'N° de facture', inv_date:'Date', inv_de:'De', inv_a:'À',
 inv_desc:'Description', inv_qte:'Qté', inv_unitaire:'Unitaire', inv_montant:'Montant',
 inv_sous_total:'Sous-total', inv_tva:'TVA', inv_offert:'Offert', inv_total_regler:'Total à régler', inv_reglement:'Règlement',
 inv_km:'Frais kilométriques', inv_peage:'Péage', inv_parking:'Parking', inv_repas:'Repas',
@@ -1662,7 +1666,7 @@ preview_title:'Invoice preview', title_debut:'Start', title_fin:'End',
 email_default_body_vous:"Hello,\n\nPlease find attached your invoice {num}.\n\nFeel free to contact me with any questions.\n\nBest regards,\n{name}",
 email_default_body_tu:"Hi,\n\nHere's your invoice {num}, attached.\n\nFeel free to reach out with any questions.\n\nCheers,\n{name}",
 legal_modal_title:'Legal notice',
-inv_facture_label:'Invoice', inv_debours_label:'Disbursement invoice', doc_kind_facture:'Invoice', doc_kind_debours:'Disbursement invoice', ph_debours_amount:'Amount €', inv_debours_mention:'Disbursements re-invoiced at cost, paid in the name and on behalf of the client — excluded from the VAT taxable base (art. 267 II-2° French Tax Code). Receipts available on request', inv_num:'Invoice no.', inv_date:'Date', inv_de:'From', inv_a:'To',
+inv_facture_label:'Invoice', inv_debours_label:'Disbursement invoice', lbl_deb_link:'Linked to invoice', opt_deb_link_none:'None (standalone disbursements)', inv_deb_link:'Disbursements related to invoice no. {num}', toast_deb_new:'New disbursement invoice{link}. Invoice {num} is unchanged.', doc_kind_facture:'Invoice', doc_kind_debours:'Disbursement invoice', ph_debours_amount:'Amount €', inv_debours_mention:'Disbursements re-invoiced at cost, paid in the name and on behalf of the client — excluded from the VAT taxable base (art. 267 II-2° French Tax Code). Receipts available on request', inv_num:'Invoice no.', inv_date:'Date', inv_de:'From', inv_a:'To',
 inv_desc:'Description', inv_qte:'Qty', inv_unitaire:'Unit price', inv_montant:'Amount',
 inv_sous_total:'Subtotal', inv_tva:'VAT', inv_offert:'Discount', inv_total_regler:'Total due', inv_reglement:'Payment',
 inv_km:'Mileage expenses', inv_peage:'Toll', inv_parking:'Parking', inv_repas:'Meal',
@@ -1778,7 +1782,7 @@ preview_title:'Vista previa de factura', title_debut:'Inicio', title_fin:'Fin',
 email_default_body_vous:"Hola,\n\nAdjunto encontrará su factura {num}.\n\nNo dude en contactarme si tiene alguna pregunta.\n\nSaludos cordiales,\n{name}",
 email_default_body_tu:"Hola,\n\nAdjunto encontrarás tu factura {num}.\n\nNo dudes en contactarme si tienes alguna pregunta.\n\nSaludos,\n{name}",
 legal_modal_title:'Aviso legal',
-inv_facture_label:'Factura', inv_debours_label:'Factura de gastos suplidos', doc_kind_facture:'Factura', doc_kind_debours:'Gastos suplidos', ph_debours_amount:'Importe €', inv_debours_mention:'Gastos suplidos refacturados al coste, pagados en nombre y por cuenta del cliente — excluidos de la base imponible del IVA (art. 267 II-2° del CGI francés). Justificantes disponibles a petición', inv_num:'N.º de factura', inv_date:'Fecha', inv_de:'De', inv_a:'Para',
+inv_facture_label:'Factura', inv_debours_label:'Factura de gastos suplidos', lbl_deb_link:'Vinculada a la factura', opt_deb_link_none:'Ninguna (gastos independientes)', inv_deb_link:'Gastos suplidos relativos a la factura n.º {num}', toast_deb_new:'Nueva factura de gastos suplidos{link}. La factura {num} no se modifica.', doc_kind_facture:'Factura', doc_kind_debours:'Gastos suplidos', ph_debours_amount:'Importe €', inv_debours_mention:'Gastos suplidos refacturados al coste, pagados en nombre y por cuenta del cliente — excluidos de la base imponible del IVA (art. 267 II-2° del CGI francés). Justificantes disponibles a petición', inv_num:'N.º de factura', inv_date:'Fecha', inv_de:'De', inv_a:'Para',
 inv_desc:'Descripción', inv_qte:'Cant.', inv_unitaire:'Precio unitario', inv_montant:'Importe',
 inv_sous_total:'Subtotal', inv_tva:'IVA', inv_offert:'Descuento', inv_total_regler:'Total a pagar', inv_reglement:'Pago',
 inv_km:'Gastos de kilometraje', inv_peage:'Peaje', inv_parking:'Aparcamiento', inv_repas:'Comida',
@@ -1952,6 +1956,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.203', fr:['Débours : passer de Facture à Débours après avoir enregistré une facture n\'écrase plus cette facture (un nouveau document est créé). Une facture de débours peut maintenant être rattachée à une facture du client, ou rester indépendante (mention sur le PDF).']},
   {v:'1.1.202', fr:['Nouveau : factures de débours (Mac et iPhone). Dépenses avancées pour le client refacturées à l\'euro près, sans TVA, avec la mention légale, et non comptées dans le chiffre d\'affaires.']},
   {v:'1.1.201', fr:['iPhone : activation des notifications fiabilisée, avec un message clair si l\'app n\'est pas installée ou si les notifications ont été refusées.']},
   {v:'1.1.200', fr:['Mise à jour : le compte à rebours avant redémarrage défile (3, 2, 1).']},
@@ -2310,6 +2315,36 @@ function setInvKind(k){
   document.getElementById('kind-debours').classList.toggle('on', invKind==='debours');
   document.querySelectorAll('.item-row .i-rate').forEach(el=>el.placeholder = invKind==='debours' ? t('ph_debours_amount') : '€/h');
   render();
+}
+// Clic sur Facture / Facture de débours dans le formulaire. Si le formulaire contient une facture
+// déjà enregistrée, on ne la convertit JAMAIS (ça l'écrasait, même numéro) : on ouvre un nouveau
+// document du type choisi pour le même client, et des débours sont rattachés à cette facture.
+function switchInvKind(k){
+  k = k==='debours' ? 'debours' : 'facture';
+  if(k===invKind) return;
+  const prev = invNum.value ? storeArr('invoices').find(i=>i.num===invNum.value) : null;
+  if(!prev){ setInvKind(k); return; }
+  const client = clientSelect.value;
+  newInvoiceForm(k);
+  if(client){ clientSelect.value = client; pickClient(); }
+  const link = (k==='debours' && !isDebours(prev)) ? prev.num : '';
+  if(link){ refreshDebLinkOptions(); debLink.value = link; render(); }
+  showToast(k==='debours' ? t('toast_deb_new',{num:prev.num, link: link ? ' → '+link : ''}) : '✎ '+t('btn_new_invoice_form'));
+}
+// Factures (hors débours) du client sélectionné, proposées pour rattacher des débours.
+function refreshDebLinkOptions(){
+  const sel = document.getElementById('debLink');
+  if(!sel) return;
+  const keep = sel.value;
+  const list = storeArr('invoices').filter(i=>!isDebours(i) && i.client===clientSelect.value).slice().reverse();
+  const nums = list.map(i=>i.num);
+  if(keep && !nums.includes(keep)) nums.unshift(keep);
+  const sig = nums.join('|');
+  if(sel.dataset.sig !== sig){
+    sel.innerHTML = `<option value="">${esc(t('opt_deb_link_none'))}</option>` + nums.map(n=>{ const inv = list.find(i=>i.num===n); return `<option value="${esc(n)}">${esc(n)}${inv&&inv.date?' — '+esc(formatFrDate(inv.date)):''}${inv?' — '+esc(inv.total):''}</option>`; }).join('');
+    sel.dataset.sig = sig;
+  }
+  sel.value = keep;
 }
 // Mois (YYYY-MM) auquel rattacher le CA d'une facture : basé sur la date de la prestation
 // (première date de la première ligne datée), pas sur la date d'émission de la facture —
@@ -3095,6 +3130,7 @@ function pickClient(){
 function collectInvoiceState(){
   return {
     kind: invKind,
+    linkedTo: invKind==='debours' ? (debLink.value||'') : '',
     client: clientSelect.value,
     invDate: invDate.value,
     tva: tva.value,
@@ -3143,6 +3179,7 @@ function editInvoice(num){
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
   (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
   setInvKind(invKind);
+  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; render();
   showTab('facture');
   showToast(t('toast_invoice_loaded',{num}));
 }
@@ -3174,11 +3211,13 @@ function duplicateInvoice(num){
   document.querySelectorAll('.item-row').forEach(r=>r.remove());
   (s.items&&s.items.length ? s.items : [{}]).forEach(it=>addItem(it.desc||'', it.qty||'', it.rate||'', it.from||'', it.to||'', (it.dates&&it.dates.length) ? it.dates : (it.date ? [it.date] : [])));
   setInvKind(invKind);
+  refreshDebLinkOptions(); debLink.value = s.linkedTo||''; render();
   showTab('facture');
   showToast(t('toast_invoice_duplicated',{num:invNum.value, from:num}));
 }
 function newInvoiceForm(kind){
   invKind = kind==='debours' ? 'debours' : 'facture';
+  debLink.value = '';
   clientSelect.value = '';
   lastNumberedClient = '';
   invNum.value = '';
@@ -3361,7 +3400,7 @@ function renderHistory(){
   const COLS = '110px minmax(0,1.4fr) 100px 110px 120px 300px';
   histList.innerHTML = invoices.length ? `<div class="ev-hdr" style="--cols:${COLS}"><div>${t('hist_col_num')}</div><div>${t('hist_col_client')}</div><div>${t('hist_col_date')}</div><div style="text-align:right">${t('hist_col_total')}</div><div>${t('hist_col_statut')}</div><div></div></div>
   <div class="ev-list">${invoices.map(i=>{ const n=escJsAttr(i.num); const ok=i.status==='Envoyée'||i.status==='Payée'; return `<div class="ev-r" style="--cols:${COLS};--bl:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'}" onclick="viewInvoice('${n}')">
-      <div class="ev-d">${esc(i.num)}${isDebours(i)?'<span class="kind-badge">DÉBOURS</span>':''}</div>
+      <div class="ev-d">${esc(i.num)}${isDebours(i)?`<span class="kind-badge" title="${i.state.linkedTo?esc(t('inv_deb_link',{num:i.state.linkedTo})):''}">DÉBOURS</span>`:''}</div>
       <div class="ev-c nm"><div class="t" title="${esc(i.client)}">${esc(i.client)}</div></div>
       <div class="ev-c hide-s">${esc(i.date||'')}</div>
       <div class="ev-c amt hide-s">${esc(i.total)}</div>
@@ -4116,6 +4155,10 @@ function render(){
   const c = currentClient();
   pTo.innerHTML = c ? `<b>${esc(c.name)}</b><br>${esc(c.billingAddr||c.addr)}<br>${esc(c.email)}${c.siret?'<br>SIRET : '+esc(c.siret):''}` : '';
   pInvNum.textContent = invNum.value||'---';
+  if(deb) refreshDebLinkOptions();
+  const linkNum = deb ? (debLink.value||'') : '';
+  pLinkRef.textContent = linkNum ? t('inv_deb_link',{num:linkNum}) : '';
+  pLinkRef.style.display = linkNum ? 'block' : 'none';
   refreshEmailDefaults();
   pDate.textContent = formatFrDate(invDate.value);
 
