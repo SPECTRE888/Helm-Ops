@@ -443,6 +443,8 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
 .ev-x{height:30px;width:30px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;padding:0;background:transparent;border:1px solid var(--border2);color:var(--text3);font-size:13px;cursor:pointer;transition:.15s;flex-shrink:0;margin:0}
 .ev-x:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
 .ev-open{height:30px!important;padding:0 12px!important}
+.ev-open.hist-send{min-width:96px;justify-content:center}
+.ev-d .kind-badge{margin-left:4px}
 .ev-badge{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:3px;width:fit-content}
 .ev-badge.ok{background:var(--green-bg,rgba(80,180,120,.14));color:var(--green);border:1px solid var(--green)}
 .ev-badge.wait{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold)}
@@ -1956,6 +1958,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.204', fr:['Historique des factures : le menu de statut ne chevauche plus les boutons Modifier / Dupliquer / PDF / Envoyer.']},
   {v:'1.1.203', fr:['Débours : passer de Facture à Débours après avoir enregistré une facture n\'écrase plus cette facture (un nouveau document est créé). Une facture de débours peut maintenant être rattachée à une facture du client, ou rester indépendante (mention sur le PDF).']},
   {v:'1.1.202', fr:['Nouveau : factures de débours (Mac et iPhone). Dépenses avancées pour le client refacturées à l\'euro près, sans TVA, avec la mention légale, et non comptées dans le chiffre d\'affaires.']},
   {v:'1.1.201', fr:['iPhone : activation des notifications fiabilisée, avec un message clair si l\'app n\'est pas installée ou si les notifications ont été refusées.']},
@@ -3397,15 +3400,15 @@ function renderHistory(){
   });
   if(histStatusFilter==='À traiter') invoices = invoices.filter(i=>i.status!=='Payée');
   else if(histStatusFilter!=='Toutes') invoices = invoices.filter(i=>i.status===histStatusFilter);
-  const COLS = '110px minmax(0,1.4fr) 100px 110px 120px 300px';
-  histList.innerHTML = invoices.length ? `<div class="ev-hdr" style="--cols:${COLS}"><div>${t('hist_col_num')}</div><div>${t('hist_col_client')}</div><div>${t('hist_col_date')}</div><div style="text-align:right">${t('hist_col_total')}</div><div>${t('hist_col_statut')}</div><div></div></div>
+  const COLS = '130px minmax(0,1.4fr) 100px 110px 130px max-content';
+  histList.innerHTML = invoices.length ? `<div class="ev-hdr" style="--cols:${COLS}"><div>${t('hist_col_num')}</div><div>${t('hist_col_client')}</div><div>${t('hist_col_date')}</div><div style="text-align:right">${t('hist_col_total')}</div><div>${t('hist_col_statut')}</div><div class="ev-c act" aria-hidden="true" style="visibility:hidden;height:0;overflow:hidden;border-left-color:transparent"><button class="bo-edit ev-open">${t('btn_edit')}</button><button class="bo-edit ev-open">${t('btn_duplicate')}</button><button class="bo-edit ev-open">PDF</button><button class="bo-edit ev-open hist-send">${t('btn_resend')}</button><button class="ev-x">×</button></div></div>
   <div class="ev-list">${invoices.map(i=>{ const n=escJsAttr(i.num); const ok=i.status==='Envoyée'||i.status==='Payée'; return `<div class="ev-r" style="--cols:${COLS};--bl:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'}" onclick="viewInvoice('${n}')">
       <div class="ev-d">${esc(i.num)}${isDebours(i)?`<span class="kind-badge" title="${i.state.linkedTo?esc(t('inv_deb_link',{num:i.state.linkedTo})):''}">DÉBOURS</span>`:''}</div>
       <div class="ev-c nm"><div class="t" title="${esc(i.client)}">${esc(i.client)}</div></div>
       <div class="ev-c hide-s">${esc(i.date||'')}</div>
       <div class="ev-c amt hide-s">${esc(i.total)}</div>
       <div class="ev-c hide-s" onclick="event.stopPropagation()">
-        <select onchange="updateInvoiceStatus('${n}', this.value)" style="width:auto;height:28px;padding:0 6px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:3px;color:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'};">
+        <select onchange="updateInvoiceStatus('${n}', this.value)" style="width:100%;max-width:100%;min-width:0;height:28px;padding:0 6px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:3px;color:${i.status==='Payée'?'var(--green)':i.status==='Envoyée'?'var(--gold)':'var(--red)'};">
           <option value="À envoyer"${i.status==='À envoyer'?' selected':''}>${t('status_a_envoyer')}</option>
           <option value="Envoyée"${i.status==='Envoyée'?' selected':''}>${t('status_envoyee')}</option>
           <option value="Payée"${i.status==='Payée'?' selected':''}>${t('status_payee')}</option>
@@ -3415,7 +3418,7 @@ function renderHistory(){
         <button class="bo-edit ev-open" onclick="editInvoice('${n}')">${t('btn_edit')}</button>
         <button class="bo-edit ev-open" onclick="duplicateInvoice('${n}')">${t('btn_duplicate')}</button>
         <button class="bo-edit ev-open" onclick="downloadInvoicePdf('${n}')">PDF</button>
-        <button class="bo-edit ev-open" onclick="resendInvoice('${n}')">${ok?t('btn_resend'):t('btn_send_short')}</button>
+        <button class="bo-edit ev-open hist-send" onclick="resendInvoice('${n}')">${ok?t('btn_resend'):t('btn_send_short')}</button>
         <button class="ev-x" title="${t('btn_delete')}" onclick="deleteInvoice('${n}')">×</button>
       </div>
     </div>`;}).join('')}</div>` : `<div class="bo-empty">${t('empty_invoices')}</div>`;
