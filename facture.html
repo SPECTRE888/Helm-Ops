@@ -72,7 +72,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-size:14px;font-weight:
 .app.no-preview{grid-template-columns:260px 1fr;}
 .nav{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100%;overflow:hidden;}
 .nav-logo{padding:28px 20px 22px;border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:flex-start;}
-.nav-logo svg{width:28px;height:28px;flex-shrink:0;margin-top:-4px;}
+.nav-logo svg{width:22px;height:30px;flex-shrink:0;margin-top:1px;}
 .nav-logo .brand{font-family:var(--font-body);font-size:15px;font-weight:400;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;}
 .nav-logo .brand-rule{width:24px;height:1px;background:var(--gold-border);margin:10px 0 0;}
 .nav-logo .brand-tagline{font-size:8px;color:var(--text3);letter-spacing:.18em;text-transform:uppercase;font-weight:400;margin-top:5px;}
@@ -905,7 +905,7 @@ tr,.totals,.inv-reglement,.inv-meta-row{page-break-inside:avoid;break-inside:avo
 <div class="app no-preview" id="appRoot" style="display:none;">
   <div class="nav">
     <div class="nav-logo">
-      <svg viewBox="0 12 76 76" fill="none" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter"><path d="M58.33 58.42L46.42 70.33L29.58 70.33L17.67 58.42L17.67 41.58L29.58 29.67L46.42 29.67L58.33 41.58Z"/><path d="M43.54 52.3L40.3 55.54L35.7 55.54L32.46 52.3L32.46 47.7L35.7 44.46L40.3 44.46L43.54 47.7Z"/><path d="M44 50L72 50M72 46.6L72 53.4M42.24 54.24L62.04 74.04M64.45 71.64L59.64 76.45M38 56L38 84M41.4 84L34.6 84M33.76 54.24L13.96 74.04M16.36 76.45L11.55 71.64M32 50L4 50M4 53.4L4 46.6M33.76 45.76L13.96 25.96M11.55 28.36L16.36 23.55M38 44L38 16M34.6 16L41.4 16M42.24 45.76L62.04 25.96M59.64 23.55L64.45 28.36"/></svg>
+      <svg viewBox="0 0 40 54" fill="none" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="27" r="12"/><circle cx="20" cy="27" r="3.5"/><path d="M20 23.5V9M20 30.5V45M16.5 27H2M23.5 27H38"/><path d="M17.5 24.5l-10-10M22.5 29.5l10 10M22.5 24.5l10-10M17.5 29.5l-10 10" opacity=".55"/></svg>
       <div>
         <div class="brand">HELM OPS</div>
         <div class="brand-rule"></div>
@@ -1976,6 +1976,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.208', fr:['Retour au logo Helm d\'origine (la barre avec ses diagonales en transparence), aux couleurs BAR OPS : or sur fond crème. Nouvelle icône d\'app sur Mac et sur iPhone.']},
   {v:'1.1.207', fr:['Nouveau logo Helm Ops dans le style BAR OPS : une barre de navire aux angles vifs, un filet et un H à empattements. Nouvelle icône d\'app sur Mac et sur iPhone.']},
   {v:'1.1.206', fr:['Nouveau champ Taxi dans les frais de déplacement (Mac et iPhone). La section Frais se replie et se déplie d\'un clic : le total des frais reste affiché quand elle est fermée, et elle s\'ouvre d\'elle-même sur une facture qui contient des frais.', 'Nouveau : lignes au forfait. Sur Mac, bouton Forfait sur chaque ligne (montant fixe, sans heures) ; sur iPhone, interrupteur « Au forfait » au moment de facturer une presta.']},
   {v:'1.1.205', fr:['Mac : l\'app ne se recharge plus toute seule en ramenant au tableau de bord. La synchronisation avec le cloud met à jour l\'écran sur place, sans perdre ce que tu es en train de saisir.']},
