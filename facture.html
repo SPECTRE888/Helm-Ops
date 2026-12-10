@@ -1958,6 +1958,7 @@ async function initUpdateSystem(){
 // « Nouveautés » : notes écrites à la main, seulement pour les mises à jour qui comptent pour
 // l'utilisateur. Pas d'entrée = pas de popup. Ajouter la plus récente EN HAUT.
 const RELEASE_NOTES=[
+  {v:'1.1.205', fr:['Mac : l\'app ne se recharge plus toute seule en ramenant au tableau de bord. La synchronisation avec le cloud met à jour l\'écran sur place, sans perdre ce que tu es en train de saisir.']},
   {v:'1.1.204', fr:['Historique des factures : le menu de statut ne chevauche plus les boutons Modifier / Dupliquer / PDF / Envoyer.']},
   {v:'1.1.203', fr:['Débours : passer de Facture à Débours après avoir enregistré une facture n\'écrase plus cette facture (un nouveau document est créé). Une facture de débours peut maintenant être rattachée à une facture du client, ou rester indépendante (mention sur le PDF).']},
   {v:'1.1.202', fr:['Nouveau : factures de débours (Mac et iPhone). Dépenses avancées pour le client refacturées à l\'euro près, sans TVA, avec la mention légale, et non comptées dans le chiffre d\'affaires.']},
@@ -2302,7 +2303,22 @@ async function refreshFromCloudIfIdle(){
   const { data:{session} } = await getSb().auth.getSession();
   if(!session) return;
   const changed = await hydrateFromCloud();
-  if(changed) location.reload();
+  // Plus de location.reload() : ça ramenait au tableau de bord et perdait la saisie en cours
+  // (la comparaison texte cache/cloud diffère souvent juste après un enregistrement, l'ordre des
+  // clés jsonb de Supabase n'étant pas celui du cache). On réaffiche les vues sur place, comme l'iPhone.
+  if(changed) rerenderAfterCloudSync();
+}
+function rerenderAfterCloudSync(){
+  refreshClientSelect();
+  renderClientList();
+  renderPlanning();
+  renderDashboard();
+  renderHistory();
+  if(typeof renderContacts==='function') renderContacts();
+  const cur = (document.querySelector('.tab.active')?.id||'').replace('tab-','');
+  if(cur==='historique'){ loadCaSettings(); renderCA(); }
+  if(cur==='calendrier') renderCalendarTab();
+  if(cur==='facture') render();
 }
 
 const invoiceAmt = i => parseFloat((i.total||'0').replace(/[^\d,.-]/g,'').replace(',','.'))||0;
