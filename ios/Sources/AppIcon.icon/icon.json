@@ -15,13 +15,14 @@
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.25
+        "kind": "none",
+        "opacity": 0
       },
       "translucency": {
         "enabled": false,
         "value": 0
-      }
+      },
+      "specular": false
     }
   ],
   "supported-platforms": {
