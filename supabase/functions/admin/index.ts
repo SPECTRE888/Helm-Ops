@@ -97,7 +97,7 @@ function overview(accounts: any[]) {
 
 async function health(sb: Sb) {
   const env: Record<string, boolean> = {};
-  for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPER_ADMIN_EMAILS', 'ADMIN_KEY', 'BREVO_API_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_ID_MONTHLY', 'APP_RELAY_SECRET', 'CRON_SECRET', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'])
+  for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPER_ADMIN_EMAILS', 'ADMIN_KEY', 'BREVO_API_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_ID_MONTHLY', 'APP_RELAY_SECRET', 'CRON_SECRET', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'GITHUB_TOKEN'])
     env[k] = !!Deno.env.get(k);
   const checks: any[] = [];
   const t0 = Date.now();
@@ -133,9 +133,10 @@ async function health(sb: Sb) {
   checks.push({ name: 'Dernière synchro cloud (Mon entreprise)', ok: true, detail: ci?.[0]?.updated_at || '—' });
 
   try {
-    const r = await fetch('https://api.github.com/repos/SPECTRE888/Helm-Ops/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'helm-admin' } });
+    const ghToken = Deno.env.get('GITHUB_TOKEN');
+    const r = await fetch('https://api.github.com/repos/SPECTRE888/Helm-Ops/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'helm-admin', ...(ghToken ? { Authorization: `Bearer ${ghToken}` } : {}) } });
     const j = await r.json();
-    checks.push({ name: 'Release Mac', ok: r.ok, detail: r.ok ? `${j.tag_name} · ${String(j.published_at || '').slice(0, 10)} · ${(j.assets || []).length} fichiers` : `HTTP ${r.status}` });
+    checks.push({ name: 'Release Mac', ok: r.ok, detail: r.ok ? `${j.tag_name} · ${String(j.published_at || '').slice(0, 10)} · ${(j.assets || []).length} fichiers` : `HTTP ${r.status}${ghToken ? '' : ' (GITHUB_TOKEN absent : limite anonyme)'}` });
   } catch (e) { checks.push({ name: 'Release Mac', ok: false, detail: String(e) }); }
   return { env, checks };
 }
